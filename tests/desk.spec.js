@@ -1,0 +1,347 @@
+import { expect, test } from '@playwright/test';
+
+const readouts = async page => page.locator('#instant, .readings output, .readings span').allTextContents();
+
+// Compare the rendered material and projected annotations, not the browser's
+// compositing of toolbars, focus rings and translucent dialogs over the canvas.
+async function renderedFrame(page) {
+  return page.locator('#anatomy').evaluate(async canvas => {
+    const gl = canvas.getContext('webgl2');
+    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    if (!pixels.some(value => value)) throw new Error('No rendered pixels');
+    const digest = await crypto.subtle.digest('SHA-256', pixels);
+    return {
+      pixels: Array.from(new Uint8Array(digest)),
+      markers: document.querySelector('#annotations').innerHTML,
+    };
+  });
+}
+
+test.beforeEach(async ({ page, baseURL }) => {
+  page.on('pageerror', error => { throw error; });
+  await page.route('**/*', route => {
+    expect(new URL(route.request().url()).origin).toBe(baseURL);
+    return route.continue();
+  });
+});
+
+async function openDesk(page) {
+  await page.goto('/');
+  await expect(page.locator('#anatomy')).toBeVisible();
+  await expect(page.locator('#canvas-summary')).toContainText('Fold 03');
+  await page.evaluate(() => document.fonts.ready);
+  await page.context().setOffline(true);
+}
+
+test('the static release works offline, with labeled assumptions and a common clock', async ({ page }) => {
+  await openDesk(page);
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open region map' }).click();
+  await expect(page.locator('#map strong')).toHaveText(['Duodenum', 'Jejunum', 'Ileum']);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Evidence', exact: true }).click();
+  await expect(page.locator('#evidence')).toContainText('Published observation');
+  await expect(page.locator('#evidence')).toContainText('Synthetic dimensions');
+  await page.keyboard.press('Escape');
+  await page.locator('#time').fill('60');
+  const before = await readouts(page);
+  expect(before).toContain('20.0%');
+  expect(before).toContain('5.0%');
+  const images = [];
+  const title = page.locator('#region-title');
+  const titleBox = await title.boundingBox();
+  for (const name of ['Exterior', 'Lumen', 'Lengthwise', 'Cross-section']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    expect(await title.boundingBox()).toEqual(titleBox);
+    await expect(page.locator('#canvas-summary')).toContainText(`${name}, Fold 03 at 3.00 s`);
+    expect(await readouts(page)).toEqual(before);
+    const shot = await page.locator('#anatomy').screenshot();
+    expect(images.some(previous => previous.equals(shot))).toBe(false);
+    images.push(shot);
+  }
+  await page.locator('#motion').selectOption('camera');
+  const fixed = await readouts(page);
+  const rotated = await page.locator('#annotations .locator').first().getAttribute('cx');
+  await page.locator('#time').press('Home');
+  expect((await readouts(page)).slice(1)).toEqual(fixed.slice(1));
+  await expect(page.locator('#annotations .locator').first()).not.toHaveAttribute('cx', rotated);
+  await page.locator('[data-view=outside]').click();
+  await page.locator('[data-fold=F02]').click();
+  await expect(page.locator('#fold')).toHaveValue('F02');
+  await page.locator('#loop').click();
+  await page.locator('#time').fill('119');
+  await page.locator('#play').click();
+  await expect(page.locator('#instant')).toHaveText('6.00 s');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+});
+
+test('full screen resizes the model and returns to the same paused inspection', async ({ page }) => {
+  await openDesk(page);
+  await page.locator('#time').fill('60');
+  await page.locator('#ring').click();
+  await page.locator('#explode').click();
+  await page.locator('#anatomy').press('ArrowRight');
+  const before = await readouts(page);
+  const overlay = page.locator('#annotations');
+  const markers = await overlay.innerHTML();
+  const enter = page.getByRole('button', { name: 'Full screen', exact: true });
+  const exit = page.getByRole('button', { name: 'Exit full screen' });
+  await enter.click();
+  await expect(exit).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement === document.querySelector('.viewport'))).toBe(true);
+  const bounds = await page.evaluate(() => `0 0 ${innerWidth} ${innerHeight}`);
+  await expect(overlay).toHaveAttribute('viewBox', bounds);
+  await expect(page.locator('.inspector')).toBeHidden();
+  await expect(page.locator('.timeline')).toBeHidden();
+  await expect(page.locator('.badge')).toBeVisible();
+  await expect(page.locator('#play')).toBeVisible();
+  await expect(overlay.locator('.tag')).toHaveCount(5);
+  await exit.press('Enter');
+  await expect(enter).toBeVisible();
+  await expect.poll(() => overlay.innerHTML()).toBe(markers);
+  await expect(page.locator('.inspector')).toBeVisible();
+  await expect(page.locator('.controls #play')).toBeVisible();
+  expect(await readouts(page)).toEqual(before);
+
+  await enter.press('Enter');
+  await expect(exit).toBeVisible();
+  await page.locator('[data-view=lumen]').click();
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(enter).toBeVisible();
+  await expect(page.locator('.timeline')).toBeVisible();
+  await expect(page.locator('#canvas-summary')).toContainText('Lumen, Fold 03 at 3.00 s');
+});
+
+test.describe('phone', () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 720 } });
+
+  test('two fingers zoom the model without selecting a fold or rotating it', async ({ page }) => {
+    await openDesk(page);
+    const before = await readouts(page);
+    await expect(page.locator('#gesture')).toContainText('Pinch to zoom');
+    await page.locator('#fullscreen').tap();
+    await expect(page.locator('#annotations')).toHaveAttribute('viewBox', '0 0 375 720');
+    const touch = await page.context().newCDPSession(page);
+    const send = (type, ...points) => touch.send('Input.dispatchTouchEvent', {
+      type, touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+    });
+    const span = () => page.locator('#annotations .code').evaluateAll(([a, b]) =>
+      Math.hypot(a.getAttribute('x') - b.getAttribute('x'), a.getAttribute('y') - b.getAttribute('y')));
+    const initial = await span();
+    const mark = await page.locator('[data-fold=F02]').boundingBox();
+    const x = Math.round(mark.x + mark.width / 2), y = Math.round(mark.y + mark.height / 2);
+    await send('touchStart', [x, y], [x + 60, y]);
+    await send('touchMove', [x - 30, y], [x + 90, y]);
+    await send('touchEnd');
+    expect(await span()).toBeCloseTo(initial * 2, 2);
+    expect(await page.evaluate(() => visualViewport.scale)).toBe(1);
+    await expect(page.locator('#fold')).toHaveValue('F03');
+    expect(await readouts(page)).toEqual(before);
+
+    await send('touchStart', [120, 360], [240, 360]);
+    await send('touchMove', [150, 360], [210, 360]);
+    await send('touchCancel');
+    expect(await span()).toBeCloseTo(initial, 2);
+    await send('touchStart', [100, 330]);
+    await send('touchMove', [145, 330]);
+    await send('touchEnd');
+    expect(await span()).not.toBeCloseTo(initial, 2);
+  });
+
+  test('the full-window fallback keeps the map and exit reachable after rotation', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+    await openDesk(page);
+    await page.locator('[data-view=cross]').tap();
+    const rows = await page.locator('#annotations .tag').evaluateAll(tags => tags.map(t => t.getBoundingClientRect()));
+    expect(rows.every((row, i) => !i || row.top > rows[i - 1].bottom)).toBe(true);
+    await page.locator('[data-view=lumen]').tap();
+    await page.getByRole('button', { name: 'Full screen' }).tap();
+    await expect(page.locator('#annotations')).toHaveAttribute('viewBox', '0 0 375 720');
+    await page.setViewportSize({ width: 720, height: 375 });
+    await expect(page.locator('#annotations')).toHaveAttribute('viewBox', '0 0 720 375');
+    await expect(page.getByRole('button', { name: 'Exit full screen' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Open region map' }).tap();
+    await expect(page.locator('#map')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#map')).toBeHidden();
+    await expect(page.locator('.timeline')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.timeline')).toBeVisible();
+    await expect(page.locator('[data-view=lumen]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Full screen' })).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test('peel works in both directions and isolation cannot leave an empty wall', async ({ page }) => {
+  await openDesk(page);
+  const original = await readouts(page);
+  await page.locator('#peel').press('Enter');
+  for (const [i, name] of ['Longitudinal muscle', 'Circular muscle', 'Submucosa', 'Mucosa'].entries()) {
+    if (i) await page.locator('#level').press('ArrowRight');
+    await expect(page.locator('#level-label')).toContainText(`${name} exposed`);
+    await expect(page.locator('#annotations .tag')).toHaveCount(i + 1);
+  }
+  await page.locator('#annotations [data-pick="0"]').click();
+  await expect(page.locator('#layer-name')).toHaveText('Serosa');
+  await page.locator('#isolate').click();
+  await page.getByRole('button', { name: 'Hide Serosa' }).click();
+  await expect(page.locator('#view-warning')).toContainText('stay visible');
+  await page.locator('#restore').click();
+  for (let i = 0; i < 4; i++) await page.locator('#back').press('Enter');
+  await expect(page.locator('#level-label')).toHaveText('Intact wall');
+  expect(await readouts(page)).toEqual(original);
+});
+
+test('the cutout outline starts off and is independent of labels, motion, cutout shape and inspection state', async ({ page }) => {
+  await openDesk(page);
+  const toggle = page.getByRole('button', { name: 'Cutout outline' });
+  const edge = page.locator('#annotations .cutout-outline');
+  const labels = page.locator('#annotations .tag');
+  const reading = await readouts(page);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toContainText('Off');
+  await page.locator('#peel').click();
+  await page.locator('#level').fill('4');
+  await expect(edge).toHaveCount(0);
+  await expect(labels).toHaveCount(4);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(edge).toBeVisible();
+  await expect(labels).toHaveCount(4);
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toContainText('Off');
+  await expect(page.locator('#annotations path:not(.leader)')).toHaveCount(0);
+  await expect(labels).toHaveCount(4);
+  await expect(page.locator('#level-label')).toContainText('Mucosa exposed');
+  expect(await readouts(page)).toEqual(reading);
+
+  await page.locator('#next-frame').click();
+  for (const shape of ['window', 'ring']) {
+    await page.locator(`#${shape}`).click();
+    await page.locator('#explode').click();
+    await expect(edge).toHaveCount(0);
+    await expect(labels).toHaveCount(5);
+    await toggle.click();
+    await expect(edge).toBeVisible();
+    await page.locator('#labels').click();
+    await expect(labels).toHaveCount(0);
+    await expect(edge).toBeVisible();
+    await toggle.click();
+    await page.locator('#labels').click();
+  }
+  await page.getByRole('button', { name: 'View observation' }).click();
+  expect(await page.locator('#record-text').inputValue()).toContain('labels on · cutout outline off');
+  await page.keyboard.press('Escape');
+  await page.locator('#reassemble').click();
+  await expect(page.locator('#annotations')).toContainText('Fold 03');
+  await expect(page.locator('#annotations .code')).toHaveText(['A', 'B']);
+  await page.locator('#peel').click();
+  await expect(edge).toHaveCount(0);
+});
+
+for (const shape of ['window', 'ring']) {
+  test(`lift, turn and explode a ${shape}, then reassemble on the new frame`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return original.call(this, type, type === 'webgl2' ? { ...options, preserveDrawingBuffer: true } : options);
+      };
+    });
+    await openDesk(page);
+    await page.locator('#fold').selectOption('F04');
+    await page.locator('#next-frame').press('Enter');
+    const advanced = await readouts(page);
+    const reference = await renderedFrame(page);
+    await page.locator('#previous-frame').press('Enter');
+    const frozen = await readouts(page);
+    await page.locator(`#${shape}`).press('Enter');
+    await expect(page.locator('#level-label')).toHaveText('Lifted section');
+    await page.locator('#explode').press('Enter');
+    await expect(page.locator('#annotations .tag')).toHaveCount(5);
+    await page.locator('#dx').press('ArrowUp');
+    await page.locator('#dy').fill('-4');
+    await page.locator('#turn').fill('37');
+    await page.locator('#annotations [data-pick="2"]').click();
+    await expect(page.locator('#layer-name')).toHaveText('Circular muscle');
+    await expect(page.locator('#neighbors')).toContainText('Longitudinal muscle / Submucosa');
+    expect(await readouts(page)).toEqual(frozen);
+    await page.locator('#next-frame').press('Enter');
+    expect(await readouts(page)).toEqual(advanced);
+    expect((await renderedFrame(page)).pixels).not.toEqual(reference.pixels);
+    await page.getByRole('button', { name: 'View observation' }).click();
+    expect(await page.locator('#record-text').inputValue()).toContain(`${shape} · view offsets 1, -4 mm · turn 37°`);
+    await page.keyboard.press('Escape');
+    await page.locator('#reassemble').press('Enter');
+    await expect(page.locator('#scene')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#annotations')).toContainText('Fold 04');
+    expect(await readouts(page)).toEqual(advanced);
+    await expect(page.locator('#fold')).toHaveValue('F04');
+    await expect(page.locator('#turn')).toHaveValue('0');
+    expect(await renderedFrame(page)).toEqual(reference);
+  });
+}
+
+test('with motion enabled, a pointer moves the lifted section without scrubbing time', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openDesk(page);
+  const snapshot = await readouts(page);
+  await page.locator('#explode').click();
+  await expect(page.locator('#scene')).toHaveAttribute('aria-busy', 'false');
+  const spot = await page.locator('#annotations .locator').nth(2).boundingBox();
+  const x = spot.x + spot.width / 2, y = spot.y + spot.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 42, y + 18, { steps: 3 });
+  await page.mouse.up();
+  expect(Number(await page.locator('#dx').inputValue())).toBeGreaterThan(0);
+  expect(Number(await page.locator('#dy').inputValue())).toBeLessThan(0);
+  await page.locator('#reassemble').click();
+  await expect(page.locator('#scene')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#annotations')).toContainText('Fold 03');
+  expect(await readouts(page)).toEqual(snapshot);
+});
+
+test('failed graphics initialization leaves an explicit route to the region map', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      return type === 'webgl2' ? null : original.call(this, type, options);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#scene-error')).toContainText('WebGL 2 is unavailable');
+  await expect(page.locator('#play')).toBeDisabled();
+  await page.getByRole('button', { name: 'Region map', exact: true }).click();
+  await expect(page.locator('#map')).toBeVisible();
+});
+
+test('reference desktop layout and loaded frame timing meet the review target', async ({ page, browser }) => {
+  await openDesk(page);
+  await page.locator('#ring').click();
+  await page.locator('#explode').click();
+  const timing = await page.evaluate(async () => {
+    const ui = ['.location', '.views', '.scene-state', '.scale', '.camera', '#annotations .tag'];
+    const boxes = [...document.querySelectorAll(ui.join(','))].map(el => el.getBoundingClientRect());
+    const overlaps = boxes.some((a, i) => boxes.slice(i + 1).some(b =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+    const controls = [...document.querySelectorAll('.desk button, .desk input, .desk select')];
+    const clipped = controls.filter(el => el.offsetWidth && (el.getBoundingClientRect().bottom > innerHeight || el.getBoundingClientRect().right > innerWidth)).map(el => el.id);
+    const painted = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await painted();
+    const times = [];
+    for (let i = 0; i < 20; i++) {
+      const start = performance.now();
+      document.querySelector('#next-frame').click();
+      await painted();
+      if (document.querySelector('#instant').textContent !== `${((31 + i) / 20).toFixed(2)} s`) throw new Error('Clock did not advance');
+      times.push(Math.round(performance.now() - start));
+    }
+    return { overlaps, clipped, times };
+  });
+  console.log(browser.version(), '1280 x 800, time to second animation frame (ms):', timing.times.join(', '));
+  expect(timing.overlaps).toBe(false);
+  expect(timing.clipped).toEqual([]);
+  expect(timing.times.filter(ms => ms <= 250).length).toBeGreaterThanOrEqual(19);
+});

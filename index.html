@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7f6">
+    <title>Synthetic Intestine · Anatomy workbench</title>
+    <link rel="icon" href="./src/views/mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./src/views/desk.css">
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand"><img src="./src/views/mark.svg" width="34" height="34" alt="">Synthetic Intestine</div>
+      <span class="product">Anatomy workbench</span>
+      <nav aria-label="Workbench tools">
+        <span class="badge"><span></span>Scripted illustration</span>
+        <button data-dialog="evidence" aria-label="Evidence"><i data-lucide="book-open"></i><span>Evidence</span></button>
+        <button data-dialog="guide" aria-label="Guide"><i data-lucide="circle-help"></i><span>Guide</span></button>
+        <button class="primary" data-dialog="record" aria-label="View observation"><i data-lucide="clipboard"></i><span>Observation</span></button>
+      </nav>
+    </header>
+    <noscript>This interactive desk needs JavaScript and WebGL 2. No patient or device data is used.</noscript>
+    <main class="desk">
+      <section class="viewport" aria-labelledby="region-title">
+        <div class="scene" id="scene">
+          <canvas id="anatomy" tabindex="0" aria-label="Anatomical model. Drag or use arrow keys to rotate. Pinch or use plus and minus to zoom. Home resets the camera." aria-describedby="canvas-summary"></canvas>
+          <svg id="annotations" aria-hidden="true"></svg>
+          <p id="canvas-summary" class="sr-only"></p>
+        </div>
+        <div class="scene-heading">
+          <div class="location">
+            <button data-dialog="map" class="map-link" aria-label="Open region map" title="Open region map">
+              <span id="map-thumb" aria-hidden="true"></span>
+              <span><span class="kicker">Small intestine <i data-lucide="chevron-down"></i></span>
+                <span id="region-title">Proximal jejunum</span>
+              </span>
+            </button>
+          </div>
+          <div class="segments views" role="group" aria-label="Anatomical view">
+            <button data-view="outside" aria-pressed="true"><i data-lucide="box"></i>Exterior</button>
+            <button data-view="lumen" aria-pressed="false"><i data-lucide="circle-dot"></i>Lumen</button>
+            <button data-view="long" aria-pressed="false"><i data-lucide="columns-2"></i>Lengthwise</button>
+            <button data-view="cross" aria-pressed="false"><i data-lucide="scan-line"></i>Cross-section</button>
+          </div>
+        </div>
+        <div id="scene-state" class="scene-state" role="status">Preparing the teaching model…</div>
+        <div id="scene-error" class="error" role="alert" hidden>
+          <p></p>
+          <button data-dialog="map">Region map</button>
+          <button id="retry">Reload desk</button>
+        </div>
+        <div class="scene-foot">
+          <div class="scale">
+            <span id="scale-bar"></span><span id="scale-label">10 mm</span>
+            <span id="direction"><i data-lucide="arrow-right"></i><span>Distal</span></span>
+          </div>
+          <span class="gesture" id="gesture">Drag to rotate · Scroll to zoom</span>
+          <div class="camera">
+            <button class="icon" id="labels" aria-label="Show labels" aria-pressed="true" title="Toggle labels"><i data-lucide="tags"></i></button>
+            <span class="gap"></span>
+            <button class="icon" id="zoom-out" aria-label="Zoom out" title="Zoom out"><i data-lucide="minus"></i></button>
+            <button class="icon" id="zoom-in" aria-label="Zoom in" title="Zoom in"><i data-lucide="plus"></i></button>
+            <button class="icon" id="home" aria-label="Reset camera" title="Reset camera"><i data-lucide="focus"></i></button>
+            <span class="gap"></span>
+            <button class="icon" id="fullscreen" aria-label="Full screen" title="Full screen">
+              <i data-lucide="maximize"></i><i data-lucide="minimize"></i><span>Full screen</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <aside class="inspector" aria-label="Tissue inspection">
+        <section class="layers">
+          <div class="row-heading">
+            <h2>Wall layers</h2>
+            <button id="restore" class="link-button" title="Show all layers"><i data-lucide="rotate-ccw"></i>Show all</button>
+          </div>
+          <div class="layer-direction">Outside <span></span><i data-lucide="arrow-right"></i> Lumen</div>
+          <div id="layer-list"></div>
+          <div class="layer-detail">
+            <div class="row-heading">
+              <h3 id="layer-name"></h3>
+              <button id="isolate" class="link-button"><i data-lucide="scan"></i><span>Isolate</span></button>
+            </div>
+            <p id="layer-role"></p>
+            <p id="neighbors"></p>
+          </div>
+        </section>
+        <section class="teardown" aria-labelledby="teardown-title">
+          <div class="row-heading">
+            <h2 id="teardown-title">Teardown</h2>
+            <button class="link-button" id="reassemble"><i data-lucide="undo-2"></i>Reassemble</button>
+          </div>
+          <div class="mode-buttons" role="group" aria-label="Teardown method">
+            <button id="peel"><i data-lucide="layers-2"></i>Peel</button>
+            <button id="lift"><i data-lucide="panel-top-open"></i>Lift out</button>
+            <button id="explode"><i data-lucide="layers"></i>Explode</button>
+          </div>
+          <div class="stage-line">
+            <button class="icon" aria-label="Back" title="Previous teardown stage" id="back"><i data-lucide="chevron-left"></i></button>
+            <input type="range" id="level" aria-label="Teardown" min="0" max="4" step="1" value="0">
+            <button class="icon" aria-label="Next" title="Next teardown stage" id="next"><i data-lucide="chevron-right"></i></button>
+          </div>
+          <p id="level-label" aria-live="polite"></p>
+          <div class="shape">
+            <button id="outline" aria-label="Cutout outline" aria-pressed="false" title="Toggle the dashed cutout outline">
+              <i data-lucide="square-dashed"></i>Outline <span aria-hidden="true">Off</span>
+            </button>
+            <div class="segments" role="group" aria-label="Cutout shape">
+              <button id="window" aria-pressed="true"><i data-lucide="rectangle-horizontal"></i>Window</button>
+              <button id="ring" aria-pressed="false"><i data-lucide="circle"></i>Ring</button>
+            </div>
+          </div>
+          <div id="move-controls" hidden>
+            <p>Illustrative spacing · <span id="turn-hint">Shift-drag to turn</span></p>
+            <div class="pose">
+              <label>X (mm)<input type="number" id="dx" min="-18" max="18" step="1" value="0"></label>
+              <label>Y (mm)<input type="number" id="dy" min="-12" max="12" step="1" value="0"></label>
+              <label>Turn (°)<input type="number" id="turn" min="-180" max="180" step="1" value="0"></label>
+              <button id="reset-piece" class="icon" title="Reset piece position" aria-label="Reset piece position"><i data-lucide="rotate-ccw"></i></button>
+            </div>
+          </div>
+          <p class="note" id="inspect-note">Inspect a layer or lift out a section. Spacing is illustrative and does not alter the readings.</p>
+          <p id="view-warning" role="alert" hidden></p>
+        </section>
+      </aside>
+      <section class="timeline" aria-label="Motion replay">
+        <div class="transport">
+          <div class="controls">
+            <button id="rewind" class="icon" aria-label="Rewind to reference" title="Rewind to reference"><i data-lucide="skip-back"></i></button>
+            <button id="previous-frame" class="icon" aria-label="Previous frame" title="Previous frame"><i data-lucide="step-back"></i></button>
+            <button id="play" class="primary" aria-label="Play" title="Play or pause">
+              <i data-lucide="play"></i><i data-lucide="pause"></i>
+            </button>
+            <button id="next-frame" class="icon" aria-label="Next frame" title="Next frame"><i data-lucide="step-forward"></i></button>
+            <button id="loop" class="icon" aria-pressed="true" aria-label="Loop" title="Loop"><i data-lucide="repeat"></i></button>
+          </div>
+          <div class="clock"><output id="instant"></output><span> / 6.00 s</span></div>
+          <div class="selectors">
+            <label class="dropdown fold-selector"><i data-lucide="locate-fixed"></i><select id="fold" aria-label="Tracked fold"></select><i data-lucide="chevron-down"></i></label>
+            <label class="dropdown"><select id="motion" aria-label="Motion example"></select><i data-lucide="chevron-down"></i></label>
+            <label class="dropdown">
+              <select id="speed" aria-label="Playback speed">
+                <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+              </select><i data-lucide="chevron-down"></i>
+            </label>
+          </div>
+        </div>
+        <div class="trace-row">
+          <div class="readings">
+            <div title="Change around the outer ring from frame zero"><i></i>Narrowing <output id="narrowing"></output><span id="circumference"></span></div>
+            <div title="Change in distance along the axis from A to B"><i></i>Shortening <output id="shortening"></output><span id="span"></span></div>
+          </div>
+          <div class="chart">
+            <svg id="trace" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="playhead"></div>
+            <input id="time" type="range" aria-label="Sample time" min="0" step="1" value="0">
+            <div class="ticks" aria-hidden="true"><span>0 s</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6 s</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="map" aria-labelledby="map-title">
+      <button class="close icon" aria-label="Close region map"><i data-lucide="x"></i></button>
+      <section class="map-content" aria-labelledby="map-title">
+        <p class="kicker">Region map · schematic</p>
+        <h2 id="map-title">Small intestine</h2>
+        <div class="map-body">
+          <svg viewBox="0 0 232 275" role="img" aria-label="Route from stomach through duodenum, highlighted proximal jejunum, and ileum. Not to scale.">
+            <path d="M59 9Q47 35 19 44C34 115 22 173 31 221Q39 259 116 264T201 221C209 174 195 123 213 44Q182 34 173 9"
+              fill="#e8efed" stroke="#bbcfc9" stroke-width="1.4"/>
+            <path d="M120 13V43C132 34 149 36 158 51C176 82 149 109 115 106C97 105 89 82 73 81L72 67C97 60 108 86 109 58V13"
+              fill="#cddad7" stroke="#a6bdba" stroke-width="2"/>
+            <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="16">
+              <path d="M74 74C32 74 37 130 74 129L98 124" stroke="#bd876c"/>
+              <path d="M98 124C118 121 173 95 180 120S99 137 99 157S178 145 178 168S130 180 110 180" stroke="#108373"/>
+              <path d="M110 180C88 180 89 142 66 151S45 190 67 191S150 191 159 211S128 234 119 222S102 196 90 216S62 235 48 211" stroke="#d79792"/>
+            </g>
+            <circle cx="124" cy="117" r="14" stroke="#077164" fill="none" stroke-width="2"/>
+            <circle cx="124" cy="117" r="5" fill="white"/>
+          </svg>
+          <ol class="regions">
+            <li><strong>Duodenum</strong>First segment after the stomach.</li>
+            <li><strong>Jejunum</strong><b>Proximal jejunum</b> is the only segment modeled at this desk.</li>
+            <li><strong>Ileum</strong>Distal segment leading to the large bowel.</li>
+          </ol>
+        </div>
+        <p class="note">The route shows anatomical order, not a fixed path in a person. The transition between jejunum and ileum is gradual.</p>
+      </section>
+    </dialog>
+    <dialog id="evidence" aria-labelledby="evidence-title">
+      <button class="close icon" aria-label="Close evidence"><i data-lucide="x"></i></button>
+      <p class="kicker">Evidence &amp; limits</p>
+      <h2 id="evidence-title">What the model can tell us</h2>
+      <section class="fact">
+        <h3>Published observation</h3>
+        <p>In 122 healthy adults after an overnight fast, the ultrasound study reports a mean jejunal wall thickness of 0.9 mm (SD 0.2 mm) at 8 and 12 MHz. This is not the thickness of an unloaded wall or any single layer.</p>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#T5" target="_blank" rel="noopener noreferrer">Möller et al. (2025), Table 5 · Nylund study</a>
+      </section>
+      <section class="fact">
+        <h3>Anatomical reference</h3>
+        <p>Circular folds include the mucosa and submucosa. The main muscle coat does not run into the ridge. The thin muscularis mucosae belongs to the mucosa, not to the two main muscle layers.</p>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
+      </section>
+      <section class="fact">
+        <h3>Assumption</h3>
+        <p>The scene is an illustrative, partly filled segment. Its dimensions and motion are not fitted to an individual or derived from the ultrasound mean.</p>
+        <p id="input-note"></p>
+      </section>
+      <section class="fact">
+        <h3>Scripted illustration &amp; calculated readings</h3>
+        <p id="motion-note"></p>
+        <p>Narrowing compares the outer circumference at the tracked ring to frame zero. Shortening compares the curved axis length between A and B to frame zero. Each percentage is 100 × (1 − current length / reference length). The drawn wall is enlarged; the display offsets are never measured.</p>
+      </section>
+      <section class="fact">
+        <h3>Unknown</h3>
+        <p>Appearance alone does not establish muscle force, tissue strength, fluid transport or delivery. No clinical or device decisions can be made from this illustration.</p>
+      </section>
+      <p class="note">Source links need internet access. The workbench itself runs locally.</p>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <button class="close icon" aria-label="Close guide"><i data-lucide="x"></i></button>
+      <p class="kicker">Anatomy workbench</p>
+      <h2 id="guide-title">Follow one fold</h2>
+      <section class="fact"><h3>1. Watch two distances</h3>
+        <p>Choose a fold from the list or select a small ring marker on the exterior. Play or drag the chart. The dashed ring marks the tracked circumference. A and B show the two stations used to measure distance along the curved axis. Compare narrowing, shortening and camera-only rotation.</p>
+      </section>
+      <section class="fact"><h3>2. Inspect the wall</h3>
+        <p>Switch views without losing the fold. The lumen looks downstream; the cross-section is perpendicular to the axis at the fold. The mesenteric border is the attachment side. Select a layer by its surface or name; use the eye to hide it.</p>
+        <p>Use Full screen beside Reset camera to expand the model. On a phone, drag with one finger to rotate and pinch with two to zoom. Swipe outside the model to scroll the desk. Play or pause beside the camera controls. Choose Exit full screen or press Escape to return.</p>
+      </section>
+      <section class="fact"><h3>3. Take a section apart</h3>
+        <p>Peel steps from the outside in. The dashed cutout edge is off by default. Use Outline to show it without changing the labels. Lift out a window or ring, then explode it. Drag to move, Shift-drag to turn or use the number fields. Step forward and reassemble. The readings must match the intact view at the new time.</p>
+      </section>
+      <section class="fact"><h3>Keyboard</h3>
+        <p>Tab to a control. On the model, arrow keys rotate, + and − zoom, Home restores the camera. Space plays or pauses outside the controls. Arrows step each slider separately. Escape closes a panel.</p>
+      </section>
+      <p class="note">Synthetic teaching scene, without a capsule. Not a recording of a human contraction.</p>
+    </dialog>
+    <dialog id="record" aria-labelledby="record-title">
+      <button class="close icon" aria-label="Close observation"><i data-lucide="x"></i></button>
+      <p class="kicker">Local snapshot</p>
+      <h2 id="record-title">Observation</h2>
+      <p class="note">A snapshot of the selected sample and view. Nothing is sent or saved automatically.</p>
+      <textarea readonly rows="16" aria-label="Observation text" id="record-text" spellcheck="false"></textarea>
+      <div class="row-heading">
+        <button id="copy-record" class="primary"><i data-lucide="copy"></i>Copy text</button>
+        <span id="copy-status" class="note" role="status"></span>
+      </div>
+    </dialog>
+  </body>
+</html>
