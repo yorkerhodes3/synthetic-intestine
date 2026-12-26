@@ -2,11 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved |
+| Status | Approved v1 baseline · [research addendum](#research-addendum) approved 2026-12-26 |
 | Spec version | [0.2.0, approved for planning](./SPECIFICATION.md) |
 | Author | Project owner, with AI drafting assistance |
-| Reviewer(s) | Project owner; two independent evidence reviewers still to be named |
-| Last updated | 2026-12-24 |
+| Reviewer(s) | Project owner; [M0 advisory reviews](./BACKLOG.md#review-handoff) recorded; two M1 human comparisons pending |
+| Last updated | 2026-12-26 |
 | Companion | [BACKLOG.md](./BACKLOG.md) · [Concept](./CONCEPT-IDEA.md) · [Research and evidence limits](./RESEARCH.md) |
 
 ## 1. Approach in one paragraph
@@ -73,6 +73,7 @@ Proposed after approval. Keep the five project documents and supplied PDF at the
 ```text
 CONCEPT-IDEA.md   RESEARCH.md   SPECIFICATION.md   PLAN.md   BACKLOG.md
 GI-anatomical-data-sources.pdf  supplied source, local only
+M0-REVIEW.pdf   M1-REVIEW.pdf  blank review materials; completed copies stay outside the project
 README.md                      local launch, review and recovery instructions
 index.html                     workbench entry
 package.json  package-lock.json
@@ -103,6 +104,8 @@ Each demonstration takes less than a minute. A demo is a review aid, not a subst
 
 **2026-12-24 update:** The owner authorized starting the local illustration with the [two AI advisory notes and source exclusions](./BACKLOG.md#review-handoff). These supersede the original M0 outreach schedule below, not the later human teaching checks. No paid services, firm weekly capacity or publication assumed.
 
+**2026-12-26 checkpoint:** The [matched M1 packet](./M1-REVIEW.pdf) is ready. The next decision is whether the replay improves understanding over a still. See [T-020](./BACKLOG.md#t-020-teaching-comparison) for the human evidence still needed. The proposed check-in is 2026-12-30 with the project owner. The original dates below are not commitments.
+
 | Proposed check-in, not a commitment | Responsible role | Dependency and response if missing |
 | --- | --- | --- |
 | 2026-12-30 | Project owner | Nominate two reviewers and check availability of the missing GI simulation report. Missing report means unsupported inputs stay hypothetical, not that the desk exercise stops. |
@@ -130,7 +133,7 @@ Each track needs someone or an assistant available to work independently. Agree 
 
 The second address remains the M0 delivery target. Restore locked dependencies, run checks, build, serve only the output directory on loopback and open it in a clean browser session. Disable external network access and repeat the exercise. Record the revision, scene versions, browser and outcome. Keep the previous passing bundle for rollback.
 
-**2026-12-25:** The owner separately requested public review. The optional Pages deployment adds the two phone previews and the blank review packet to the static build. It does not replace offline testing or include the supplied survey, completed forms or clinical imagery.
+**Public review, authorized 2026-12-25:** The manual Pages deployment adds the two phone previews and the blank M0 and M1 review packets to the static build. It does not replace offline testing or include the supplied survey, completed forms or clinical imagery.
 
 ## 8. Quality bar
 
@@ -186,6 +189,28 @@ Once weekly capacity is known, divide buffered hours by available hours per week
 3. Use manually repeated, documented observation settings rather than automatic sharing or import.
 4. If the required behaviors still do not fit, demonstrate the last passing milestone as a **partial prototype**, not v1. Return scope changes for human approval. Never replace calculated loads with animation, remove evidence labels or relax the checks to meet a date.
 
+## Research addendum
+
+**Approved by the project owner, 2026-12-26.** Retain the existing interface, milestones, prerequisites and **180 base / 270 buffered hours**. The middle column describes checks within v1. The last column covers [separately scoped, unestimated investigations](./BACKLOG.md#research-investigations), not additional v1 requirements. No external dataset, machine interface or additional viewer is required to complete the desktop exercise.
+
+| Decision | Within the existing sequence | Separate investigation |
+| --- | --- | --- |
+| What counts as the same tissue? | M1/M2: use the reference station, circumferential position, layer and extent. A ring is not a single point; A–B measures the curved axis, not the path along a villus. Read from intact samples, never separated pieces. | T-068/069: compare [MRI](./RESEARCH.md#mri-slices-and-3d-anatomy) and [microscopy](./RESEARCH.md#10-what-microscopy-adds) at their own scales. Start with a labeled reference beside the schematic. Distinguish anatomical similarity from verified correspondence. |
+| What makes the wall move? | M2: define unloaded and loaded geometry separately. Compare pressure, radius, axial restraint and passive response before adding activation. Keep material direction, uncertainty and reference state with each quantity. Never calibrate thickness from the drawing. | T-070/072: search for matched [load and geometry](./RESEARCH.md#what-would-determine-muscle-tension); compare directional tension, surface response and uncertainty without pooling methods or species. |
+| What could the camera see? | M3/M5: distinguish housing pose, lens pose, patch motion and visibility. A missing view stays unknown. Do not infer the enclosed mechanism's state or a tissue event from any of them. | T-071: compare [virtual camera coverage](./RESEARCH.md#would-a-camera-see-the-same-spot) on the same trajectory. Fix the source frame independently of the viewer's orientation, zoom and crop. |
+| What surface participates in exchange? | M4: record the wet area convention and coefficient basis together. Keep water, tracer, dry intervals and unavailable observations distinct. | T-073: compare explicit versus effective microscopic area. Do not multiply by a villus or brush-border factor already implicit in the coefficient. |
+| What can another computer reproduce? | M6: keep the text handoff. Include sample, patch, units, validity and limitations. Preserve `unknown`, `not applicable` and measured zero separately. | T-074–076: [JSON replay and connected OR readers](./concepts/scene-replay/RESEARCH.md#8-one-review-interface-for-different-machines) require a separate review. Use offline fixtures and adapters for supported formats and versions, not brand-specific controls in the desk. |
+
+**Evidence boundary.** A microscopy record needs region, species, specimen grouping, acquisition method, preparation, section orientation, physical calibration, channel/depth distinction, layer coverage, rights and revision. Compare a fold crest with a trough; a cropped muscle coat is unobserved, not absent. Use fiber direction as structural evidence only. Neither histology, indentation nor shear-wave imaging supplies a force, depth or safe route for a tissue intervention. M5 retains the [independent outcome rules](./SPECIFICATION.md#case-b-active-capsule-with-an-enclosed-needle).
+
+### First mechanical comparison for M2
+
+This is an **approved acceptance example**, not a calculated workbench mode. It starts only after T-020. Use an ideal thin circular ring, initially stress-free at radius `R0` (m) and zero pressure difference. Keep the axis at its reference length, prescribe the pressure difference `p = inside − outside` (Pa), and use uniform neighboring rings with no end-cap load, contact, capsule, active muscle or flow in this limiting check. The current partly filled illustration is not the reference geometry.
+
+For a test law only, take hoop tension `N = K (r/R0 − 1)` with `K` in N/m. Balance `N = p r`. With `q = p R0 / K`, the expected radius ratio is `1 / (1 − q)`. At zero load it is 1. Choose a baseline with `q = 0.10`; **double K only**, holding pressure and geometry fixed. The expected ratios are `10/9` and `20/19` respectively. The more compliant ring expands more. `q` is derived, not another input. Reject a conflicting prescribed radius or a load outside this check's stated domain (`0 ≤ q < 1`).
+
+Tolerance: absolute error at most `1e-8` in dimensionless ratios for these algebraic fixtures. This is not a physiological tolerance or an acceptance rule for coupled motion. See the [entry checks for T-021–023 and T-027](./BACKLOG.md#entry-checks-for-m2). If the simple case fails, stop there. Real tissue claims would still require matched, independent evidence.
+
 ## Reviewer sign-off
 
 - [x] Every milestone ends in something demonstrable.
@@ -199,3 +224,5 @@ Once weekly capacity is known, divide buffered hours by available hours per week
 **Reviewer / date:** Project owner / 2026-12-24. **Verdict:** Approved.
 
 **Reviewer notes:** The owner expects the work may go faster and requested no estimate changes. Compare actuals as work proceeds. This decision does not substitute for independent evidence review or the M0 prerequisites.
+
+**Addendum review:** Project owner / 2026-12-26. **Verdict:** Approved, including the evidence boundaries, M2 entry checks and T-069 through T-076 as scoped research. This does not count as the two T-020 teaching comparisons or approve the separate scene replay concept or specification.

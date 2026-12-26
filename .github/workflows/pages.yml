@@ -24,11 +24,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
-      - name: Add the phone previews and blank review packet
+      - name: Add the phone previews and blank review packets
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .\dist\review
-          Copy-Item -LiteralPath .\review\mobile-workbench.png, .\review\mobile-full-screen.png, .\M0-REVIEW.pdf -Destination .\dist\review
+          Copy-Item -LiteralPath .\review\mobile-workbench.png, .\review\mobile-full-screen.png, .\M0-REVIEW.pdf, .\M1-REVIEW.pdf -Destination .\dist\review
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist

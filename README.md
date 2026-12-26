@@ -33,15 +33,20 @@ Use Tab to reach the controls and Enter to activate buttons. With the model focu
 
 **On a phone:** Open the [public workbench](https://yorkerhodes3.github.io/synthetic-intestine/) and tap the teal expand icon at the bottom right of the model. Drag with one finger to rotate, pinch or spread two fingers to zoom, and tap a white marker to follow another fold. Lift both fingers before starting a new drag. In tall portrait views the intact exterior turns to fit the screen; this changes only the framing. Swipe outside the model to scroll the desk.
 
-**Parallel research:** The [scene replay concept](./concepts/scene-replay/CONCEPT-IDEA.md) proposes a JSON snapshot for a second viewer. Its [imaging-to-OR study](./concepts/scene-replay/RESEARCH.md) compares surgical system inputs and shows a synthetic MRI/ultrasound handoff between rooms. The current **Observation** button copies text, including the outline setting; it does not import or export JSON.
+**Parallel research:** [What can one moving fold tell us?](./RESEARCH.md#9-constraints-on-one-moving-fold) examines camera visibility, muscle tension and stiffness. [Microscopy](./RESEARCH.md#10-what-microscopy-adds) distinguishes a fold from villi and the cell surface. The [scene replay concept](./concepts/scene-replay/CONCEPT-IDEA.md) and [imaging-to-OR study](./concepts/scene-replay/RESEARCH.md) explore a synthetic handoff and [interchangeable readers for different machines](./concepts/scene-replay/RESEARCH.md#8-one-review-interface-for-different-machines). The current **Observation** button copies text, including the outline setting; it does not import or export JSON.
 
 ## Teaching comparison (T-020)
 
-This is the next review, not a result. Two people should independently compare page 1 of [the annotated still](./M0-REVIEW.pdf) with the replay. Give each aid equal time, alternating which is seen first. Do not show the first-minute answer key above during the comparison.
+**Facilitator only.** Use the [blank M1 teaching packet](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) with the [public workbench](https://yorkerhodes3.github.io/synthetic-intestine/) at 1280 x 800 or larger. For offline review use the [local packet](./M1-REVIEW.pdf) and [desktop build](http://127.0.0.1:4183/). The [M0 brief](./M0-REVIEW.pdf) is for the earlier evidence review. Test two people separately. Print one blank page 4 per person or save private copies outside the repository. Show only the current page or desk, not the whole packet, this guide or the answer key.
 
-For each aid, ask the reviewer to explain the difference between narrowing around the wall, shortening along it and a viewpoint change. Use the same landmarks. For a fresh example, a facilitator can choose another fold and show the model with the control names and chart covered until the explanation is recorded. Then uncover the readings to check it.
+| Order | First aid, then test | Second aid, then test |
+| --- | --- | --- |
+| Person 1 | Still (page 1), then X (page 2) | Replay, then Y (page 3) |
+| Person 2 | Replay, then X (page 2) | Still (page 1), then Y (page 3) |
 
-Record each explanation separately, including one assumption, one unknown and any error corrected or introduced by the replay. Check whether the person follows the same fold after reassembly. If the still already suffices, report that rather than assuming the interaction helped. Keep personal information out of the project. See [the comparison rationale](./RESEARCH.md#independent-ai-reviews) and [backlog](./BACKLOG.md#m1-one-fold-five-layers).
+1. Agree on equal study time for both aids and record it. For the replay start fresh in **Exterior**, **Combined motion**, **Fold 03**. Rewind, compare 0.00 and 3.00 s, then choose **Ring**, **Explode**, **Next frame** and **Reassemble**. Let the reviewer inspect **Evidence**. Do not demonstrate the single-motion test cases.
+2. Put the aid away. Present only the corresponding test sheet. Have the reviewer explain each pair from the two lengths and the image, identify an assumption and an unknown, and describe what happened to the study fold on reassembly. Record each answer immediately on page 4, including uncertainty. Give no feedback until both sets are recorded.
+3. Compare the explanations with the [facilitator key](./BACKLOG.md#t-020-teaching-comparison). Note errors corrected or introduced and whether the still sufficed. Keep names, identifying details and completed forms out of the project. See the [comparison rationale](./RESEARCH.md#independent-ai-reviews).
 
 ## Verify a change
 
@@ -57,4 +62,4 @@ The [specification](./SPECIFICATION.md) and [plan](./PLAN.md) describe later mil
 
 ## Publish for review
 
-After verifying the revision, run [Publish workbench](https://github.com/yorkerhodes3/synthetic-intestine/actions/workflows/pages.yml) manually on `main`. A push alone does not redeploy the site. GitHub Pages serves the built app, the two phone previews and the [blank review packet](https://yorkerhodes3.github.io/synthetic-intestine/review/M0-REVIEW.pdf). The [scene replay draft](./concepts/scene-replay/CONCEPT-IDEA.md) and research are readable on GitHub. Keep the supplied source survey and completed reviews out of the public repository.
+After verifying the revision, run [Publish workbench](https://github.com/yorkerhodes3/synthetic-intestine/actions/workflows/pages.yml) manually on `main`. A push alone does not redeploy the site. GitHub Pages serves the built app, the two phone previews and the blank [M0 evidence](https://yorkerhodes3.github.io/synthetic-intestine/review/M0-REVIEW.pdf) and [M1 teaching](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) packets. The [scene replay draft](./concepts/scene-replay/CONCEPT-IDEA.md) and research are readable on GitHub. Keep the supplied source survey and completed reviews out of the public repository.

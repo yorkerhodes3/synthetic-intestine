@@ -22,6 +22,15 @@ test('a tracked ring and its axial landmarks distinguish the three motions from 
   }
 });
 
+test('shortening alone keeps every tracked circumference exactly at its reference', () => {
+  for (const [fold, readings] of replayFor('shortening').traces) {
+    for (const reading of readings) {
+      assert.equal(reading.circumference, readings[0].circumference, fold);
+      assert.equal(reading.narrowing, 0, fold);
+    }
+  }
+});
+
 test('ridge adds depth inside the muscle boundary, not to the muscle coat', () => {
   const thickness = (i, a, b) => radiusAt(i, 0, a) - radiusAt(i, 0, b);
   const crest = station(0), gap = station(2.5);
@@ -85,6 +94,9 @@ test('detached window and ring still cover the original patch as time advances',
 test('missing geometry, attribution or selection is a named failure', () => {
   assert.throws(() => checkScene({ ...scene, radius: undefined }), /radius/);
   assert.throws(() => checkScene({ ...scene, provenance: {} }), /provenance.geometry/);
+  const [a, b] = scene.folds;
+  assert.throws(() => checkScene({ ...scene, folds: [{ ...a, name: '' }] }), /F01.name/);
+  assert.throws(() => checkScene({ ...scene, folds: [a, { ...b, position: a.position }] }), /F02.position/);
   assert.throws(() => sectionAt(null, 'window'), /Select a fold/);
   assert.throws(() => sectionAt('F02', 'other'), /cutout/);
   assert.throws(() => changeStage(intactView(), 'peel', 5), /stage/);

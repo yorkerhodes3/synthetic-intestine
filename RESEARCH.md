@@ -4,6 +4,8 @@
 
 **2026-12-24 follow-up:** [MRI slices and 3D anatomy](#mri-slices-and-3d-anatomy) · [Two independent AI reviews](#independent-ai-reviews)
 
+**2026-12-26 follow-up:** [Camera visibility](#would-a-camera-see-the-same-spot) · [Muscle tension](#what-would-determine-muscle-tension) · [Surface stiffness and wall integrity](#surface-stiffness-and-wall-integrity) · [Microscopy](#10-what-microscopy-adds) · [Connected OR readers](./concepts/scene-replay/RESEARCH.md#8-one-review-interface-for-different-machines)
+
 **Purpose: learn from a moving organ at a desk.** Like a physical anatomy model, the workbench lets a researcher examine structures that are normally hidden. Unlike a static model, it can replay a contraction, show what the simulated wall carries and compare alternative explanations under the same starting conditions. It should be useful with no capsule, specimen or live subject present.
 
 A capsule pausing at a fold could reflect a narrowing, weak propulsion or resistance to sliding. A bright patch of dissolved material could reflect poor mixing, water loss or slow uptake. The useful result is a reproducible observation, a competing explanation and a question for later research, not a verdict about a procedure.
@@ -243,6 +245,8 @@ Begin with a synthetic, partly filled jejunal segment **without a capsule**. Pic
 
 Keep the starting conditions, view, time, comparison and source labels with the observation so another reader can reproduce it. Compare what reviewers can explain from the replay against what they can explain from an annotated still or video. No new tissue measurements are required for this learning exercise.
 
+**Matched M1 comparison, 2026-12-26.** The [teaching packet](./M1-REVIEW.pdf) uses images and readings from the same capsule-free scene as the replay. Unlike the M0 evidence brief, it marks both the ring and A–B. The [facilitator instructions](./README.md#teaching-comparison-t-020) separate study from the two sets of unnamed examples. This is preparation for human review, not evidence of a learning benefit.
+
 ### Independent AI reviews
 
 **T-001 · 2026-12-24.** At the owner's request two AI subagents reviewed the [same M0 brief](./M0-REVIEW.pdf) in parallel, without seeing one another's answers. Their individual judgments are summarized separately below. These are domain-focused critiques, not human or credentialed specialist sign-offs, independent datasets, or results of a completed learning test.
@@ -347,3 +351,122 @@ The project owner anticipates extensive comparisons with real intestines outside
 Any future specimen work would require appropriate sourcing, donor authorization where applicable, and institutional oversight. Keep porcine, postmortem human and published living-human evidence separate. If the model agrees with one and disagrees with another, retain the discrepancy and restrict the claim to the setting actually supported.
 
 **What deserves the name "digital twin"?** The [National Academies, 2024](https://doi.org/10.17226/26894) emphasize a physical counterpart, dynamic updates, prediction and feedback to decisions. A family of literature-informed synthetic segments is a useful model, not yet a twin of any person. A defensible first counterpart could be a measured physical analog whose observations update the model and whose next measurement is informed by its predictions. Even that would be a twin **of the analog**. Human predictive claims would still need their own evidence.
+
+## 9. Constraints on one moving fold
+
+**2026-12-26 · Exploratory design, not a change to the desk.** Start with a small, identifiable patch of lining and a clock. For the camera, we need to know whether that patch was actually visible. For mechanics, we need to know what load accompanied its motion. For integrity, we need independent evidence of what happened to the tissue. A sharper picture does not supply the other two answers.
+
+### Would a camera see the same spot?
+
+**Fold 03 is a ring, not a point.** In a virtual replay, name a patch by its reference station, circumferential position, surface and extent. Follow that material as it deforms. A point defines where to look; a finite patch with known detail lets us decide whether the image is sharp enough. The [current Lumen view](./src/views/viewport.js) looks downstream through the lumen near the selected station. It is not a camera mounted in a capsule.
+
+| Question for a recorded or virtual view | Data needed | What to report |
+| --- | --- | --- |
+| Is the camera facing the patch? | Time-aligned capsule position and three-axis orientation, including roll; lens position and orientation relative to the housing; patch position, local surface normal and uncertainty in the same frame. | Separate the offset from the optical axis from the angle at which the surface is seen. A centered patch can be nearly edge-on. Motion downstream does not establish either angle. |
+| Is the patch actually in sight? | Calibrated field of view and distortion, active sensor area, current folded surface, occlusion by intervening tissue and obscuration by contents. | Projected footprint, fraction in the sensor image, unobstructed fraction and reason for any loss. A fold can hide a patch whose projection is centered. |
+| Is the detail in focus? | Sharpness versus object distance and field position for the lens, window and surrounding medium; exposure time, relative motion, illumination, glare, bubbles and compression of the recorded image. | Resolved detail or contrast at a declared feature scale. Separate defocus, motion blur, saturation and obstruction. Enlarging pixels does not recover missing detail. |
+| Is it still the same patch? | Capture timestamps, skipped/duplicated frames, clock alignment with wall tracking, independent landmarks and alternative matches after a gap. | Usable time, longest uninterrupted view, missing time and wrong re-identifications. Report ambiguous identity as unknown, not a new measurement at the old patch. |
+
+Compare **forward-looking and side-looking virtual cameras on the same recorded motion**. Roll can turn a side-looking camera away from the patch. For a centered, rotationally symmetric forward lens it can instead rotate the image without changing the central ray. Compare visibility and sharpness separately; do not infer a physical steering maneuver or the orientation of another component from a good image.
+
+**A check on the actual viewer.** I compared the intact `jejunum-desk` v1.0 Lumen camera at home zoom with the same material samples on two canvas shapes. These are counts of 80 equally spaced *angular samples* on the lining at F03, not percentages of surface area or clinical detection rates.
+
+| Combined motion | Inside 800 × 450 frame | Inside 450 × 800 frame | Of those in frame, behind nearer tissue (wide / tall) |
+| --- | ---: | ---: | ---: |
+| Sample 0, 0.00 s | 80 | 37 | 2 / 2 |
+| Sample 60, 3.00 s | 80 | 44 | 4 / 4 |
+
+Reproduction: [reference station](./src/model/teaching.js) 72, innermost boundary 5, sectors 0–79, all layers visible, no teardown or camera offsets. Count points inside the camera's clip volume. For those points count any nearer [wall mesh](./src/views/wall.js) along the line of sight, ignoring the illustrative fluid and overlays. The counts agreed between an independent projection calculation and the actual Three.js camera in Edge. The center ray met tissue **beyond** the selected ring at both times. No optical blur or sensor was simulated.
+
+This is expected for a responsive viewer with a fixed vertical field of view. **A future capsule replay should preserve the original sensor frame and mark any display crop.** Turning a phone or zooming the viewer must not change which tissue the source camera recorded.
+
+**Useful sources, each answering a different question:**
+
+- **Pose and geometry:** [EndoSLAM v1](https://data.mendeley.com/datasets/cd2rtzm23r/1) ([CC BY 4.0 record](https://api.datacite.org/dois/10.17632/cd2rtzm23r.1)) includes synchronized six-degree-of-freedom poses for excised porcine GI recordings, plus synthetic depth and pose. The [published abstract](https://doi.org/10.1016/j.media.2021.102058) lists five small-intestine subsets among 35 ex vivo subsets. Check the actual camera and calibration per sequence. Pose truth is not moving human wall truth. In contrast, [Worsøe et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3295650/) measured three coordinates and two angles in eight people, not complete roll.
+- **Real image quality:** [Galar](https://pmc.ncbi.nlm.nih.gov/articles/PMC12092661/) labels good, reduced and absent views, dirt and bubbles. The authors selected 80 recordings with pathology from 449, extracted unique frames and removed a visible PillCam timestamp. Do not treat frame index as elapsed acquisition time. The [v2 release](https://doi.org/10.25452/figshare.plus.25304616.v2) lists corrected labels separately from the large videos. The metadata, not clinical videos, was checked here.
+- **Visibility is not guaranteed:** [Selby and colleagues, 2011, abstract](https://doi.org/10.1097/MEG.0b013e3283410210) identified a known **duodenal** landmark in only 9 of 50 SB2 examinations. This is a counterexample, not a jejunal detection rate. [Nam et al., 2020, Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC7138835/figure/Fig2/) illustrate stereo reconstruction; their [31-person study](https://pmc.ncbi.nlm.nih.gov/articles/PMC7138835/) explicitly leaves independent human shape and size confirmation open. [Zhang et al., 2016, abstract](https://doi.org/10.1364/JOSAA.33.001970) address optical focus separately.
+
+### What would determine muscle tension?
+
+**Highest-value missing record:** a synchronized, capsule-free series from the *same* identified jejunal segment with local lumen geometry, pressure inside and outside, axial motion and restraint, and a passive comparison. Keep the measurement boundaries, original timestamps, uncertainty, filling, fasting/fed and motor state, and what is known about surrounding support. A pressure trace from one person plus a diameter from another is not that record.
+
+1. **Measure deformation in material coordinates.** Track circumferential and axial stretches, thickness under load, curvature and the mesenteric side. Distinguish a loaded starting frame from an unloaded or stress-free reference. A fold can unfold without its constituent tissue stretching by the same amount.
+2. **Ask what total load is consistent with the motion.** For the [ideal thin cylinder only](#what-physics-would-mean-in-the-first-case), circumferential membrane tension `Nθ ≈ (p_inside − p_outside) × r` is force per unit length, in N/m. If radius falls to 0.8 of baseline, pressure differences of 1, 1.25 or 1.5 times baseline imply tension ratios of **0.8, 1.0 or 1.2** respectively. The same narrowing can accompany less, unchanged or more tension. This dimensionless example is not a fit to F03. A supported, folded wall needs a local force balance; pressure alone does not determine longitudinal loading.
+3. **Separate passive tissue from active muscle.** Seek paired directional stress–stretch curves, unloading, relaxation and repeat cycles at known rates and axial constraints. Characterize passive fiber recruitment and time dependence before attributing a residual to muscle. Compare at matched stretch, stretch rate and history. Separate sustained tone from transient contractions. An active component estimated by subtraction is model-dependent, not a direct measurement of either muscle layer. If several combinations fit, retain their range or report the split as unresolved.
+4. **Check a prediction that was not prescribed.** Withhold a full run or participant. Compare the predicted area history, timing, recovery and axial motion against measured values and a simpler baseline. Only later compare a separate capsule contact trace. [Contact force per axial length](#what-does-the-capsule-feel) can have the **same dimensions** as membrane tension without measuring it.
+
+**A second check on the picture.** In the [script](./src/model/teaching.js), F03 at sample 60 has 0.80 of its initial outer circumference and 0.95 of its initial A–B **axis** span. I also summed distances along the innermost surface between those same reference stations, at each of 80 fixed sector angles, using the 0.5 mm station grid. Those folded paths retained **0.8767–0.8915** of their own starting lengths, not 0.95. All 400 radial spacings between adjacent boundaries at F03 retained **0.80**. In Camera only, all these ratios stayed at 1.
+
+As a counterexample, a *uniform*, volume-preserving patch with in-plane stretches 0.80 and 0.95 would **thicken** by a factor `1 / (0.80 × 0.95) ≈ 1.316`, not thin to 0.80. The ring and axis measurements are not that patch's local strains, and radial spacing is not necessarily normal thickness. Do not apply 1.316 as a correction. The check shows why the enlarged teaching layers cannot be used as measured loaded geometry.
+
+| Evidence for a constraint | Limit on its use |
+| --- | --- |
+| [Seidl et al., 2010, abstract](https://doi.org/10.1159/000259040): simultaneous jejunal manometry and impedance in 12 healthy volunteers included bolus transport without recorded contractile activity. [Rouillon et al.](https://doi.org/10.1152/ajpgi.1991.261.2.G280) observed proximal jejunal volume changes at constant bag pressure. | Pressure, movement of contents and tone need separate channels. These studies do not supply the local pressure–area–restraint history above. |
+| [Gao et al., 2003, abstract](https://doi.org/10.1152/ajpgi.00456.2001): in seven healthy volunteers the estimated active tension–strain relation differed in shape from the passive relation. [Gregersen et al., Fig. 6 C–D](https://pmc.ncbi.nlm.nih.gov/articles/PMC4087802/figure/F6/) show pressure–area and tension–radius loops. | Human **duodenum**, not proximal jejunum. Borrow the comparison and plot, not coefficients. |
+| [Zhao et al., 2008, abstract](https://doi.org/10.1007/s10620-008-0277-z): longitudinal stretch changed active and passive circumferential responses in rat jejunum and ileum. [Bellini et al.](https://doi.org/10.1016/j.jmbbm.2011.05.030) found averaging porcine biaxial curves masked directionality. | Keep both directions, specimen identity and restraint. [Sokolis, 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7996941/) shows why adding more fiber parameters need not identify more physics. |
+
+### Surface stiffness and wall integrity
+
+**Which stiffness?** For reversible surface deformation, a local slope of load versus displacement (N/mm) describes a contact arrangement. It depends on the contact footprint, tissue backing, curvature, prestress and time. A fitted indentation modulus (kPa), an in-plane tangent modulus (kPa) and a shear-wave speed (m/s) are different observables. Keep method, side of the wall, direction, spatial resolution, load history and time scale with every value.
+
+**A usable dataset with an important catch.** [Stewart et al., 2018, Fig. 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC6040714/#pone.0200377.g004) report mucosal-side indentation of excised bowel from people with inflammatory bowel disease. I checked their [S2 Table](https://pmc.ncbi.nlm.nih.gov/articles/PMC6040714/#pone.0200377.s003), filtering columns A and C to `Human` and `Ileum`, grouping by D and summarizing column E. The row-level means and sample SDs reproduce the published values. The ranges below are observation minima and maxima, **not** healthy reference intervals.
+
+| Ileal region | Indentations / people (Fig. 4) | Steady-state modulus, mean ± SD (kPa) | Observed span (kPa) |
+| --- | ---: | ---: | ---: |
+| Unaffected in this cohort | 21 / 5 | 0.641 ± 0.342 | 0.139–1.434 |
+| Inflamed | 12 / 4 | 0.991 ± 0.379 | 0.431–1.478 |
+
+The spans overlap. The 33 measurements are not 33 people. [Figure 7](https://pmc.ncbi.nlm.nih.gov/articles/PMC6040714/figure/pone.0200377.g007/) explains why column F's elastic contact model gives different values from the relaxed response in E. This is a test of how a reader preserves the meaning of a measurement, **not** a proximal jejunal preset or an isolated mucosal modulus.
+
+For comparison, [Zhao et al., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8107296/#t1) report shear-wave speed **1.08 ± 0.25 m/s**, observed range 0.60–2.11 m/s, in the anterior terminal ileum of 139 healthy adults. The reported modulus was derived from speed, not an independent validation. [Nitta et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8578095/) explain dependence on tissue size, shape, direction, viscoelasticity and processing. [Abu-Ata et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC9825628/) found associations with smooth muscle hypertrophy and inflammation but not their collagen measure in pediatric ileal strictures. None of these measures is a direct readout of current muscle tension.
+
+**What about a needle or incision?** Reversible indentation, tensile failure, tear propagation and a local discontinuity under a particular instrument are distinct outcomes. Travel relative to a housing is not depth within a wall that moves and deforms. A force change alone does not identify a layer. The evidence here cannot supply a force, depth, angle or stopping rule for an intervention.
+
+- [Kiseleva et al., 2024, abstract](https://doi.org/10.1002/jbio.202400086) compared optical coherence elastography and histology in 36 stretched samples from nine minipigs. They grouped longitudinal muscle with serosa. [Hasselbeck et al., 2026, abstract](https://doi.org/10.1016/j.actbio.2026.08.007) compared regional, directional and layer-group responses in porcine small intestine, including jejunum. Their serosal, muscular and mucosal groups are **not** five independent measurements of our five display layers. Neither study measured a living human jejunal needle threshold.
+- For retrospective evidence, link each independently reviewed finding to the **loaded** geometry, region, time and method that support it. Record surface deformation, which layers could actually be resolved, continuity of each resolved layer, full-wall communication and leakage separately. Keep unresolved boundaries unknown. A correlation between elasticity and [tearing energy in a specific preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC11358311/) cannot turn a stiffness image into a penetration map.
+
+### Visual comparisons to try outside the desk
+
+| Research view | What would make it informative |
+| --- | --- |
+| **Camera coverage** | Unroll the reference lining with station along one axis and circumferential position along the other. For each patch distinguish outside frame, occluded, imaged but unresolved, usable and unknown. Compare two views over identical times; count unique area and uninterrupted dwell, not just frames. |
+| **Muscle and wall load** | Synchronize pressure–area loops with separate hoop and axial traces. Show passive, total and inferred active components only when identifiable. Use fixed axes and an uncertainty band labeled as measured spread or model scenarios, never both. With geometry alone, show stretch and leave tension unavailable. |
+| **Surface response** | Plot observations grouped by person and method, with summary spans like those above. Separate loading from relaxed response. Show whole-wall measurements once, not copied onto each peeled layer. |
+| **Integrity evidence** | Pair a section with independent layer findings and timing. Use explicit `observed`, `inferred`, `not seen` and `not assessable` labels. Hatch missing areas; never use green to imply a safe location. |
+
+**First decision:** Can two reviewers distinguish a missed view from lost patch identity, and a change in apparent shape from a change in material response? Try the two numerical checks above and a masked interval with known synthetic truth. If no independent pressure and geometry record becomes available, keep the mechanics comparison synthetic. If layer continuity cannot be resolved, stop at the coarser observation. Neither exercise requires a new workbench control.
+
+## 10. What microscopy adds
+
+**2026-12-26 · Yes, first as a check on what the layers represent.** A section can reveal which tissues make up a ridge, where the thin muscle within the lining ends and which way the main muscle bundles run. A capsule sees the exposed surface; MRI supplies surrounding context. Neither can substitute for a microscopic section, and a section does not measure the force in the living wall.
+
+### Three views worth comparing
+
+1. **Find the fold.** In [Histology Guide, jejunum slide MHS 248](https://histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html), follow the submucosa into a large circular fold. The smaller projections above it are villi. Compare the thin muscularis mucosae with the inner circular and outer longitudinal coats. The guide identifies the tissue and stain; do not assume a specific species, loading state or proximal location from the slide title. Use it as a teaching reference, not a ruler.
+2. **Look inside a human crypt.** [Hickey et al., 2023, Fig. 2i–j](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/figure/Fig2/) pair a schematic with **human proximal jejunum** fluorescence microscopy (50 µm scale bar). This is a useful detail view of the lining. It is not the whole wall. [Figure 1e](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/figure/Fig1/) is **mid**-jejunum, not the same region.
+3. **Compare section with volume.** [Kaufman et al., Fig. 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5735056/figure/joa12711-fig-0001/) shows successive optical planes from longitudinal muscle through circular muscle, submucosa, crypts and villi in **mouse** jejunum. [Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5735056/figure/joa12711-fig-0003/) shows an oblique volume. [Planchette et al., 2023, Fig. 2b–h](https://pmc.ncbi.nlm.nih.gov/articles/PMC10066397/figure/Fig2/) link the inside surface, a cross-section, a higher-resolution view and a virtually unfolded map of the same mouse tissue. Borrow this way of showing correspondence, not mouse dimensions.
+
+### Which data could be reused?
+
+The [human atlas](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/) distinguishes proximal jejunum, mid-jejunum, duodenum and ileum. Nine individuals contributed to the broader study; the principal multiplexed imaging comparison used **64 sections from eight donors across eight regions**, not 64 jejuna. Its [coverage note](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/#Sec25) matters more than the cell count: four sections were not representative cross-sections, and the fixed field favored the mucosa, so the amount of muscularis externa varied. An absent edge may mean the image stopped, not the muscle.
+
+| Resource checked | Good first use | Do not infer |
+| --- | --- | --- |
+| [HuBMAP collection HBM692.JRZB.356](https://doi.org/10.35079/HBM692.JRZB.356) and [article data index](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/#notes3) | Locate an image and its source region. Check the individual dataset DOI, [attribution and usage terms](https://hubmapconsortium.org/acknowledgement-in-publications/), orientation and coverage before reuse. | Registration of a tissue block to an atlas is not registration to a living person or to synthetic F03. |
+| Dryad processed fluorescence images [part 1](https://datadryad.org/dataset/doi:10.5061/dryad.76hdr7t1p) and [part 2](https://datadryad.org/dataset/doi:10.5061/dryad.gmsbcc2sq) | The two February 2023 releases list about 219 and 235 GB respectively. Use the region key, not a folder name: some arrays mix small bowel and colon. | **Channels and imaging cycles are not successive depths.** A stacked TIFF of markers from one section is not a 3D wall or a time history of contraction. |
+| [Processed cell table](https://datadryad.org/dataset/doi:10.5061/dryad.pk0p2ngrf), September 2023 revision, and [data dictionary](https://zenodo.org/records/7311360/files/README.md?download=1) | About 2.6 million cell records. Match array and region, check `Tissue_location` and `unique_region`, then relate cell labels to the image. Treat `x,y` as image coordinates pending physical calibration. | Cell centers are neither tissue boundaries nor independent people. Fluorescence intensity is not activation, tension or permeability. |
+
+The three Dryad dataset records specify CC0-1.0. HuBMAP's portal policy specifies CC BY 4.0 for covered data. Check rights separately for published figures and teaching slides. This review used published figure descriptions, study text, release inventories and the dictionary, not individual donor files or the large image archives. No micrographs are bundled.
+
+### Which constraints could change?
+
+| Question | What microscopy can test | What else is needed |
+| --- | --- | --- |
+| Is the teardown anatomically plausible? | Compare a section through a ridge and an adjacent trough. Track continuous layer boundaries, crypts at the villus base and whether the main muscle coat stays below the fold. [Leeds](https://histology.leeds.ac.uk/home/digestive/small_intestine/) distinguishes folds, villi and microvilli. | A calibrated, appropriately oriented section with the relevant boundaries in view. A mucosal biopsy cannot verify the outer coat. |
+| Where might the wall resist stretch differently by direction? | Map muscle bundle orientation and the spread of connective-tissue directions. [Ricard et al., Fig. 2B](https://pmc.ncbi.nlm.nih.gov/articles/PMC3458633/figure/fig02/) show submucosal second-harmonic signal and both muscle coats in mouse tissue. [Human ultrastructure](https://doi.org/10.1159/000145676) also shows oblique bundles between the main coats. | Matching directional mechanical measurements, prestretch, restraint and time history. Two display layers need not be mechanically independent. [An ileal study](https://pmc.ncbi.nlm.nih.gov/articles/PMC9825628/) did not find an association between its collagen signal and ultrasound stiffness metrics. |
+| How much lining is available for exchange? | Distinguish the smooth envelope, explicitly folded area, villous surface and cell brush border. [Helander and Fändriks](https://doi.org/10.3109/00365521.2014.898326) separate the contribution of folds from that of villi and microvilli. | Match the area convention to the transport coefficient. If a coefficient already incorporates microscopic area per unit folded surface, multiplying by it again double-counts area. Geometric area alone does not establish wetting, flux or uptake. |
+| Was a particular layer continuous? | A reviewed section can document the local tissue state **in that plane**. Distinguish a finding from a sectioning artifact or an unobserved region. | Independent location and timing, adequate coverage and separate [evidence of integrity and leakage](#surface-stiffness-and-wall-integrity). A still does not supply an instrument force, depth or safe path. |
+
+**Measurement caution:** [Ferguson et al., 1977](https://pmc.ncbi.nlm.nih.gov/articles/PMC476654/) reported villus and crypt lengths about twice as large by one method as by measuring stained sections of the same specimens. That is evidence of method dependence, not a universal correction. Preserve the section plane, sampling interval, scale, preparation, loading state and uncertainty. Reject truncated or oblique profiles for measurements that require a complete normal section.
+
+**First comparison:** put a scale-barred reference beside a matched *schematic* layer, not behind a zoom slider. Label each relation `same specimen and registered`, `same region only` or `illustrative`. Only the first can support a local overlay, and only within verified coverage. Test with a cropped field, a different region and a stack of channels falsely labeled as depth. The reader should retain the valid anatomy label while declining the unsupported measurement. See the [plan addendum](./PLAN.md#research-addendum).

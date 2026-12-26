@@ -39,12 +39,8 @@ for (const [i, layer] of layers.entries()) {
     <button class="icon" data-eye="${i}"><i data-lucide="eye"></i><i data-lucide="eye-off"></i></button>`;
   list.append(row);
 }
-for (const fold of scene.folds) byId('fold').add(new Option(fold.name, fold.id));
 for (const [id, replay] of Object.entries(replays)) byId('motion').add(new Option(replay.name, id));
-byId('fold').value = state.fold;
 byId('map-thumb').append(document.querySelector('.map-body svg').cloneNode(true));
-byId('input-note').textContent = `Reference length ${scene.length} mm, nominal outer radius ${scene.radius} mm, fold spacing ${scene.foldPitch} mm. ${scene.provenance.geometry} ${scene.provenance.contents}`;
-byId('motion-note').textContent = `${scene.provenance.motion} ${scene.provenance.landmarks}`;
 byId('time').max = lastFrame;
 createIcons({ icons: {
   ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
@@ -550,6 +546,11 @@ byId('retry').onclick = () => location.reload();
 canvas.addEventListener('webglcontextlost', () => unavailable('The graphics context was lost. Reload the desk to recover.'));
 try {
   checkScene(scene);
+  if (!activeFold()) throw new Error(`Missing initial fold: ${state.fold}`);
+  for (const fold of scene.folds) byId('fold').add(new Option(fold.name, fold.id));
+  byId('fold').value = state.fold;
+  byId('input-note').textContent = `Reference length ${scene.length} mm, nominal outer radius ${scene.radius} mm, fold spacing ${scene.foldPitch} mm. ${scene.provenance.geometry} ${scene.provenance.contents}`;
+  byId('motion-note').textContent = `${scene.provenance.motion} ${scene.provenance.landmarks}`;
   viewport = createViewport(canvas, byId('annotations'));
   viewport.resize();
   updateTrace();

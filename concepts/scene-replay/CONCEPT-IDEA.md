@@ -5,7 +5,7 @@
 | Status | Draft for human review · research only |
 | Author | AI-assisted draft from the project owner's question |
 | Reviewer(s) | Not yet assigned |
-| Created / last updated | 2026-12-25 / 2026-12-25 |
+| Created / last updated | 2026-12-25 / 2026-12-26 |
 
 This is a companion to the [original concept](../../CONCEPT-IDEA.md), not a change to its approvals. It explores one [M1 desk exercise](../../BACKLOG.md#m1-one-fold-five-layers) in light of [FR-16: reproducible observations](../../SPECIFICATION.md#evidence-and-reproducibility). The [imaging-to-OR research](./RESEARCH.md) examines what would have to change when the subject, not just the viewer, moves. The workbench copies text today. No JSON protocol, importer or exporter is established here.
 
@@ -78,6 +78,10 @@ Keep the exact scene snapshot above. For the longer-term question, try a differe
 
 The [device comparison](./RESEARCH.md#1-what-systems-actually-consume) distinguishes a video display, a planning application, a registered navigation system and live operator controls. Use [existing imaging and health record standards](./RESEARCH.md#4-what-already-exists) for source information. JSON describes a review, not an instruction to move equipment. The [information loop](./RESEARCH.md#5-the-information-loop) closes when the receiving team reports what was verified and what actually happened, not when a file arrives.
 
+### Different machines, one review question
+
+Keep the desk unchanged. A separate research tool could use [interchangeable readers](./RESEARCH.md#8-one-review-interface-for-different-machines) for different machine exports. Choose by documented capability and version, not brand alone. Preserve what the source actually recorded and have each receiving system report what it could show. Two readers might retrieve the same original frame while only one understands its spatial calibration. Neither has permission to operate equipment.
+
 ## 5. What success looks like
 
 Proposed tests, not results:
@@ -88,6 +92,7 @@ Proposed tests, not results:
 | A view change stays a view change | Exploded and reassembled views at sample 61 both match untouched sample 61, not sample 60. | Same review |
 | Errors are visible | Missing scene version, unknown fold, sample 121 and a false 19% expectation produce four named failures, zero false matches. | Before wider use |
 | Separate research exercise | Recover a known synthetic landmark but make zero false same-patch claims when identical external poses conceal two plausible loops. | Future [two-room comparison](./RESEARCH.md#7-how-to-test-the-idea), not M1 acceptance |
+| Reader substitution | Two documented encodings resolve to the same original frame and time. A preview with similar numbers cannot pass as either original. | [Offline fixture](./RESEARCH.md#a-substitution-test-using-the-same-frame), not a device integration |
 
 ## 6. Explicitly out of scope (for now)
 

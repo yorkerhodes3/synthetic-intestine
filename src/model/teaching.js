@@ -55,18 +55,24 @@ export function point(ring, y, z) {
   return [ring.x - ring.ty * y * ring.scale, ring.y + ring.tx * y * ring.scale, z * ring.scale];
 }
 
-export function surface(sample, i, theta, boundary = 0, offset = 0) {
+function ringPoint(ring, i, theta, boundary = 0, offset = 0) {
   const r = radiusAt(i, theta, boundary) + offset;
-  return point(sample.rings[i], r * Math.cos(theta), r * Math.sin(theta));
+  return point(ring, r * Math.cos(theta), r * Math.sin(theta));
+}
+
+export function surface(sample, i, theta, boundary, offset) {
+  return ringPoint(sample.rings[i], i, theta, boundary, offset);
 }
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 function dimensions(sample, index) {
+  // Measure about the ring center so axial translation cannot introduce spurious narrowing.
+  const ring = { ...sample.rings[index], x: 0, y: 0 };
   let circumference = 0;
-  let prev = surface(sample, index, angle(0));
+  let prev = ringPoint(ring, index, angle(0));
   for (let i = 1; i <= sectors; i++) {
-    const next = surface(sample, index, angle(i));
+    const next = ringPoint(ring, index, angle(i));
     circumference += distance(prev, next);
     prev = next;
   }

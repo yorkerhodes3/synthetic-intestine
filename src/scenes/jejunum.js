@@ -73,12 +73,16 @@ export function checkScene(s) {
   for (const key of ['length', 'landmarkSpan', 'windowWidth', 'ringWidth']) {
     required(Number.isInteger(s[key] / (2 * s.step)), `${key} / step`);
   }
-  required(s.folds?.length > 0, 'folds');
+  required(Array.isArray(s.folds) && s.folds.length > 0, 'folds');
   const ids = new Set();
+  const positions = new Set();
   const margin = Math.max(s.landmarkSpan, s.windowWidth, s.ringWidth) / 2;
   for (const fold of s.folds) {
-    required(fold.id && !ids.has(fold.id), 'fold.id');
-    required(Number.isInteger(fold.position / s.step) && Math.abs(fold.position) + margin < s.length / 2, `${fold.id}.position`);
+    required(typeof fold?.id === 'string' && fold.id.trim() && !ids.has(fold.id), 'fold.id');
+    required(typeof fold.name === 'string' && fold.name.trim(), `${fold.id}.name`);
+    required(Number.isFinite(fold.position) && !positions.has(fold.position)
+      && Number.isInteger(fold.position / s.step) && Math.abs(fold.position) + margin < s.length / 2, `${fold.id}.position`);
     ids.add(fold.id);
+    positions.add(fold.position);
   }
 }

@@ -1,12 +1,12 @@
 # Research: from the imaging room to the operating room
 
-**2026-12-25 | Draft, not a clinical protocol.** Companion to the [scene replay concept](./CONCEPT-IDEA.md). This is a review of public device records, standards and studies, followed by a proposed information exchange. No hospital, patient, specimen or robot was connected. The [approved workbench](../../SPECIFICATION.md) remains a separate teaching tool.
+**2026-12-25 | Updated 2026-12-26 | Draft, not a clinical protocol.** Companion to the [scene replay concept](./CONCEPT-IDEA.md). This is a review of public device records, standards and studies, followed by a proposed information exchange. No hospital, patient, specimen or robot was connected. The [approved workbench](../../SPECIFICATION.md) remains a separate teaching tool.
 
 **The case can travel even when the anatomy cannot be reproduced.** Send the original evidence, the circumstances in which it was obtained and a question for the receiving team. Ask the receiver to return what it could open, what it could verify locally and what remains unknown. In particular, a perfect match of the outside of the body does not identify a particular patch of moving bowel.
 
 The best first recipient is an imaging or planning workstation, including a robot's visualization software **if that specific product supports the exchange**. It can show prior MRI next to current ultrasound even when it cannot justify putting one on top of the other. None of the product records below documents a common external JSON language for directing surgery.
 
-[Device inputs](#1-what-systems-actually-consume) | [Repositioning](#2-what-can-be-reproduced) | [Acquisition record](#3-what-to-record-at-each-visit) | [Standards](#4-what-already-exists) | [Care loop](#5-the-information-loop) | [Example exchange](#6-two-json-messages) | [First tests](#7-how-to-test-the-idea)
+[Device inputs](#1-what-systems-actually-consume) | [Repositioning](#2-what-can-be-reproduced) | [Acquisition record](#3-what-to-record-at-each-visit) | [Standards](#4-what-already-exists) | [Care loop](#5-the-information-loop) | [Example exchange](#6-two-json-messages) | [First tests](#7-how-to-test-the-idea) | [Connected OR plugins](#8-one-review-interface-for-different-machines)
 
 **How to read the evidence.** The numbered device records describe the system in that filing, not every later version. Page numbers count from the first page of each PDF. The CONFIRM comparison (PMID 41698810) and the rigid registration result (PMID 9874293) use indexed abstracts; the IEEE and IEC entries use public scope statements. An interface not described in these sources is **unconfirmed**, not necessarily absent.
 
@@ -214,3 +214,68 @@ The instructions are about **review**: which evidence to show, how to distinguis
 | Same receipt resent, or later review disagrees | Do not count a duplicate as a second observation. Preserve the previous verdict and link the new revision to it. |
 
 Predeclare the cases. Report **correct matches, wrong matches, abstentions and unavailable inputs** out of all cases, then local error in mm only where independent truth exists. Require zero false same-patch claims in the deliberately ambiguous controls **and** correct recovery in the unambiguous controls; an always-unknown reader fails too. Compare the original and reconstructed review side by side. These test software behavior, not clinical acceptability. The open research question is whether independent, time-matched evidence of a particular jejunal wall patch exists at all in the intended setting.
+
+## 8. One review interface for different machines
+
+**Recommendation, 2026-12-26:** Put a small, versioned translation layer *outside* the anatomy desk. Give a reviewer one question, such as "show the ultrasound frame cited in this report beside the earlier MR image." Let different readers satisfy the same request. Never make the reviewer choose a driver. A reader must be able to say **I can show a picture, but I cannot establish when or where it was acquired**.
+
+### Who has tried it
+
+| Precedent | What was actually demonstrated or documented | Lesson for the proposed plugins |
+| --- | --- | --- |
+| **SCOT / OPeLiNK, Japan** — [Yoshimitsu et al., 2026](https://doi.org/10.1007/s11548-026-03793-y), [OPExPARK platform](https://www.opexpark.co.jp/en/product/opelink/) | The closest architectural match: device-specific providers, a common server for data and time synchronization, then applications. A separate testbed checked data structure, interruption and restart. The authors distinguish a simulated strategy desk from clinical integration logs. [Ogiwara et al., 2021](https://doi.org/10.1016/j.wneu.2020.12.114) report sharing endoscopy, navigation, monitoring and intraoperative MRI in 18 neurosurgical cases. | Borrow their distinction between connection, receipt, display and synchronization. A demonstration of coordinated information for people is not evidence of interchangeable robot behavior or better outcomes. |
+| **OR.NET and ISO/IEEE 11073 Service-oriented Device Connectivity (SDC)** — [project](https://ornet.org/?page_id=5908&lang=en), [demonstrators](https://doi.org/10.1515/bmt-2017-0023), [OR-Pad](https://pmc.ncbi.nlm.nih.gov/articles/PMC9515014/) | OR-Pad separated the application displaying information from the system interpreting the surgical phase. The team exercised seven **simulated** orthopedic interventions and reported a vocabulary gap for context. [Wickel et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10491549/#Sec14) identified gaps for matrices and plan exchange in the SDC model they assessed. | Standard messages can travel even when their clinical meaning is incomplete. Keep inferred phase, recorded event and verified finding distinct. Do not hide an unsupported plan in a generic measurement field. |
+| **MD PnP [OpenICE](https://www.openice.info/docs/1_overview.html)** | A device adapter translates proprietary protocols into common data structures. A separate supervisor hosts apps and subscribes within a domain and patient context. The project includes simulators and describes itself as a [prototype](https://www.openice.info/). | Start with two synthetic sources and the same reader. A simulator must remain identifiable after translation. Context must match before combining sources. |
+| **[PLUS](https://pmc.ncbi.nlm.nih.gov/articles/PMC4437531/) and OpenIGTLink** | PLUS offers a common imaging/tracking interface, calibration, recording and replay. Screen capture may omit imaging depth, zoom changes or freeze status. Its [Ultrasonix documentation](https://pluslib.readthedocs.io/en/latest/devices/DeviceSonixVideo.html) describes shared interfaces across models but dependencies on scanner software and SDK versions. | One plugin can cover a family; a software change can still break it. A video frame and a spatially calibrated ultrasound observation are different capabilities. |
+| **[Vital Recorder](https://pmc.ncbi.nlm.nih.gov/articles/PMC5784161/)** | The [device catalog](https://vitaldb.net/docs/?documentId=VitalRecorder%2FSupported_Devices.md) lists overlapping measurements for Philips IntelliVue and GE Solar monitors. In the original study 4,272 of 4,335 cases were retrieved, yet **147 of those 4,272** had partial loss. [Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5784161/table/Tab1/) distinguishes waveform rates from intervals between numeric updates. | Record gaps by channel, not just file-level success. A displayed number repeated across frames is not a series of independent measurements. |
+| **[Collaborative Robotics Toolkit (CRTK), Su et al., 2020](https://par.nsf.gov/biblio/10207700-collaborative-robotics-toolkit-crtk-open-software-framework-surgical-robotics-research)** | A common programming interface for RAVEN-II and the da Vinci **Research Kit**, extended to simulated and other systems. This is the closest precedent for the common robot API question. | Reuse the idea of testable capabilities. A research kit is not the clinical Xi console. The paper does not establish manufacturer support for a clinical, cross-brand surgical interface. |
+| **[Brainlab Buzz](https://www.brainlab.com/health-data-infrastructure/buzz-digital-or/)** | The manufacturer describes an OR hub for images, video, recording, hospital archives and third-party applications. | A potential receiving *display*, subject to the [installed product's conformance statement](#what-a-real-format-answer-looks-like). The product description is not a public plugin contract. |
+
+The SCOT, Ogiwara, OR.NET demonstrator and CRTK comparisons use published abstracts or project documentation. No proprietary API access or compatibility testing is claimed.
+
+**Where the standard stops.** The public scope of [IEEE/ISO 11073-10701-2024](https://standards.ieee.org/ieee/11073-10701/11715/) covers providing metrics. [IHE/HL7 SDPi 2.4.1, §1:2.3.13](https://profiles.ihe.net/DEV/SDPi/#_service_oriented_device_point_of_care_interoperability_external_control_sdpi_xc_profile) explicitly excludes external control from that release. IEEE lists [P11073-10703](https://standards.ieee.org/ieee/11073-10703/7540/) as an active standards **project** at this review. This does not mean no device can be controlled. It means reporting support is not a basis for assuming control support. Clinical actuation would require separate manufacturer-supported interfaces, intended uses, independent validation of each combination and accountable clinical oversight. It is not another permission on a replay plugin.
+
+### What belongs in a plugin
+
+Prefer **one adapter per documented interface and version**, with model-specific differences only where demonstrated. Match on device family, model, software/firmware release, export format, mode and enabled options, not a brand string. Reuse a standards reader when possible. Track the adapter's own version separately.
+
+| Boundary | Responsibility | Example of an unacceptable shortcut |
+| --- | --- | --- |
+| Source reader | Describe supported objects, fields, units and time basis. Translate a recorded export into references and observations. Keep the original reference, original values, conversion and any lost fields. | Treat the recorder's arrival time as the sensor's exposure time. |
+| Common review record | Bind identity, purpose, source revision, observation method, coverage, clock, spatial frame, uncertainty and provenance. Separate declared capability from actual evidence and independent verification. | Merge two values because both are in kPa. The [bowel measurements](../../RESEARCH.md#surface-stiffness-and-wall-integrity) show why this fails. |
+| Receiving reader | Report which review presentations it supports and what it actually displayed. Distinguish original frame, derived preview, synchronized comparison and registered overlay. Return item-level reasons for rejection or loss. | Treat a thumbnail as the requested original or two synchronized views as registered anatomy. |
+
+For example, [FHIR R5 DeviceMetric](https://hl7.org/fhir/R5/devicemetric.html#bnr) distinguishes a metric capability from an observation at a time. Keep [DICOM image references and registration evidence](#4-what-already-exists) intact. JSON binds the review together; it need not encode the video, implement a clock or replace a vendor format. An adapter can translate evidence but cannot certify it. A mapping applies only where the request, source, receiver, permissions and **this case's evidence** all agree.
+
+### A substitution test using the same frame
+
+Use the [existing `us-a` example](#6-two-json-messages). These are **fictional exports of the same recording**, not two machines independently observing the same tissue. The synthetic catalog establishes that `copy-1` preserves every original frame in order and uses the same clock origin. Archive frame numbers follow [DICOM's one-based convention](https://dicom.nema.org/medical/dicom/current/output/chtml/part03/sect_C.18.4.html); the second export uses a zero-based index. A screen recording has only its own display clock.
+
+```json
+{
+  "format": "reader-comparison",
+  "formatVersion": "0.1",
+  "handoff": "handoff-07-r1",
+  "evidence": "us-a",
+  "catalog": {
+    "copy-1": { "original": "clip-1", "frameMap": "complete-in-order", "clock": "demo-07" }
+  },
+  "inputs": [
+    { "reader": "archive@1", "instance": "clip-1", "frameNumber": 8, "captureS": 75, "clock": "demo-07" },
+    { "reader": "recorder@1", "copy": "copy-1", "index": 7, "captureMs": 75000 },
+    { "reader": "preview@1", "displayIndex": 7, "displayMs": 75000, "clock": "screen-02" }
+  ],
+  "expected": {
+    "originalFrame": { "instance": "clip-1", "frameNumber": 8, "timeS": 75, "clock": "demo-07" },
+    "equivalentForFrameReview": ["archive@1", "recorder@1"],
+    "previewOnly": ["preview@1"],
+    "crossSiteOverlay": "withheld"
+  }
+}
+```
+
+The first two readers can return the same frame reference while retaining different provenance. The third can show a preview, not satisfy the original-frame request. The matching digits are misleading. **None** supplies the missing MR-to-US relationship. The existing receipt's `accountedFor` list is an inventory, not proof of fidelity; a future receipt should distinguish `original`, `derived`, `unavailable` and `unsupported` per item with a reason and the reader version.
+
+**First experiment, offline only.** Give two independently written readers these fixtures with `expected` hidden. Check exact identity and time agreement for both valid copies. Repeat with a dropped frame and no frame map, a clock reset after restart, a changed source revision, missing calibration and an unsupported reader version. Require zero false equivalences; a calibration loss can invalidate spatial comparison without invalidating frame identity. Never silently substitute the nearest frame or reuse a stale relationship. If standard readers already pass, there is no reason to build custom drivers.
+
+No discovery, plugin loading, new controls or connections belong in the current desk. Before even proposing a shared clinical display, test the demands on the people using it. [Yilmaz et al., 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13759695/) found display and role conflicts in simulation and evaluated a prototype with 11 clinicians. A common data format does not resolve those conflicts.

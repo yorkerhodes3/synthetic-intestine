@@ -2,14 +2,14 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Approved |
-| Last groomed | 2026-12-24 |
-| Current milestone | M1 · interactive desk ready for teaching review |
+| Status | Approved v1 baseline · [research investigations](#research-investigations) and [M2 entry checks](#entry-checks-for-m2) approved 2026-12-26 |
+| Last groomed | 2026-12-26 |
+| Current milestone | M1 · matched comparison ready; 0 of 2 human responses recorded |
 | Inputs | [Approved specification v0.2.0](./SPECIFICATION.md) · [Approved plan](./PLAN.md) · [Research](./RESEARCH.md) |
 
 **Build clearance, 2026-12-24:** The owner directed work to proceed using the available evidence and delegated ordinary implementation decisions. Use the [two advisory notes](./RESEARCH.md#independent-ai-reviews) and [source exclusions](./RESEARCH.md#m0-measurement-check) for the bounded local prototype. Neither the advisory reviews nor software tests count as human teaching results.
 
-**Next: T-020.** Open the [public review build](https://yorkerhodes3.github.io/synthetic-intestine/) or [local desktop build](http://127.0.0.1:4183/) and use the [independent comparison](./README.md#teaching-comparison-t-020). T-004 through T-019 are implemented and software-verified, pending human review. The original estimates and prerequisites stay in the tables below.
+**Next: T-020.** Use the [blank M1 packet](./M1-REVIEW.pdf) with the [public replay](https://yorkerhodes3.github.io/synthetic-intestine/) or [matched local build](http://127.0.0.1:4183/) and the [facilitator instructions](./README.md#teaching-comparison-t-020). T-004 through T-019 are implemented and software-verified, pending human review. The original estimates and prerequisites stay in the tables below.
 
 ## How to read this file
 
@@ -64,7 +64,33 @@ Use the [desk exercise](./RESEARCH.md#the-desk-exercise) and [teardown criteria]
 | T-017 | Explode and inspect the layers | FR-20 | M 3h | T-016 | review | Given a lifted piece, when separation increases, then five ordered parts, guides and "Illustrative spacing" appear. Selecting a part or its list entry highlights both and shows role, neighbors and origin. |
 | T-018 | Reassemble at the current sample | FR-02, FR-21 | M 4h | T-013, T-017 | review | Given any teardown stage, when one frame advances and Reassemble is chosen, then the opening closes on that frame, offsets clear and readings match the intact reference at that time. |
 | T-019 | Check accessible controls and recovery | FR-02, FR-18, FR-19, FR-21 | M 2h | T-018 | review | Given no patch, unavailable geometry or an invalid section, when inspection is attempted, then show the reason and an available recovery. Keyboard Back, Next and separation controls work independently of time; reduced motion skips transitions. |
-| T-020 | Test whether teardown helps | US-01, US-02, US-07, OQ-01 | M 2h | T-019 | todo | Given an annotated still and the replay, when two reviewers independently explain each, then record whether both distinguish narrowing from shortening, identify one assumption and name one unknown. If the replay adds nothing, obtain a scope decision before M2. |
+| T-020 | Test whether teardown helps | US-01, US-02, US-07, OQ-01 | M 2h | T-019 | blocked | Given an annotated still and the replay, when two reviewers independently explain each, then record whether both distinguish narrowing from shortening, identify one assumption and name one unknown. If the replay adds nothing, obtain a scope decision before M2. |
+
+#### T-020 teaching comparison
+
+**Preparation complete, not a result.** The [M1 packet](./M1-REVIEW.pdf) matches the actual ring, A–B and reassembly readings. The [M0 brief](./M0-REVIEW.pdf) asks a different question about a capsule and is not the comparator. Each person studies both aids independently, in opposite orders. Use [the same test procedure](./README.md#teaching-comparison-t-020) and keep page 4 and completed copies private.
+
+<details>
+<summary>Facilitator key — open only after both rounds</summary>
+
+Cases use samples 0 and 60. Around means outer circumference; along means the curved axial span. Accept explanations in the reviewer's own words. Require the changed and unchanged readings, not just the motion name.
+
+| What the evidence supports | Fold 02, set X | Fold 04, set Y | Readings (mm) |
+| --- | --- | --- | --- |
+| Shortening only | X1 | Y3 | Around stays 85.0; along 12.0 to 11.4. |
+| Camera only | X2 | Y1 | Viewpoint changes; around stays 85.0 and along stays 12.0. |
+| Narrowing only | X3 | Y2 | Around 85.0 to 68.5; along stays 12.0. |
+
+For each aid, also record one correct assumption (such as partial fill) and one unknown (such as muscle force). The study ring is **F03 at sample 61, 3.05 s** before and after reassembly: 73.3 mm around, 11.4 mm along. Score each item `supported`, `incorrect` or `not answered`. Preserve reasons, any help given and errors introduced, not just improvements. Do not count practice effects or a preferred appearance as evidence of learning.
+
+</details>
+
+| Independent comparison | Still | Replay | Reassembly and explanatory difference |
+| --- | --- | --- | --- |
+| Still first | X · pending | Y · pending | Pending |
+| Replay first | Y · pending | X · pending | Pending |
+
+Record only a de-identified outcome here. If either comparison is missing, a key distinction fails, or the benefit is unclear, hold M2 and record the owner's disposition. These two reviews cannot validate physiology.
 
 ## ⏭️ Next — the milestone after this one
 
@@ -84,6 +110,17 @@ M2 is next. The later groups preserve the rest of v1's scope without treating it
 | T-028 | Show paired calculated samples | FR-03, FR-05, FR-06, FR-15 | M 3h | T-026, T-027 | Compare activation and stretch at one cursor. Show units, response assumptions and unknown strength. Distinguish baseline-only and loading states. |
 | T-029 | Isolate invalid intervals | FR-17 | M 2h | T-028 | Missing inputs or numerical failure suppress affected readings and conclusions, identify the interval and offer reset without stale data. |
 | T-030 | Challenge the numerical reference | FR-06, FR-17, OQ-05 | M 4h | T-029 | Record time-step and spatial refinement results and sensitivity to restraint. Flag reversals or excessive differences. List missing independent comparisons; make no human prediction. |
+
+#### Entry checks for M2
+
+**Approved 2026-12-26** against the [ideal ring case](./PLAN.md#first-mechanical-comparison-for-m2). These clarify existing outputs without promoting tickets, changing prerequisites or adding hours. They are not implementation results.
+
+| Check | Given / when / then |
+| --- | --- |
+| Reference inputs (T-021) | Given an unloaded reference and a pressure-controlled comparison, when loading is declared, then record units, pressure datum, fixed axial length, end conditions and assumptions. Reject conflicting prescribed radius, invalid reference dimensions, nonpositive stiffness and out-of-domain loads by field. |
+| Stretch (T-022) | Given matched reference and current coordinates, when the ring measures 80% and A–B 95% of reference, then recover ratios 0.80 and 0.95 within `1e-8` before rounding. Reject missing, mismatched or zero-length references. A change of camera or display spacing has no effect. |
+| Passive response (T-023) | Given the passive fixture, when pressure is zero, then the reference stays unchanged. At equal nonzero pressure, recover `10/9` and `20/19` for baseline and doubled stiffness within `1e-8`. Do not derive stiffness from a teaching texture or an isolated thickness. |
+| One change (T-027) | Given the same pair, when stiffness alone changes, then accept it even though derived stretch changes. If pressure also changes, identify both inputs and preserve the baseline. |
 
 ### M3: Case A movement and load
 
@@ -150,19 +187,41 @@ Not included in the effort estimate. Promote only after a scope decision.
 | T-067 | Replay a bending leaf with the same selection, separation, labels and reassembly controls | US-07, FR-21 | Unestimated portability test after v1. Swap shape, layers, supported operations and motion data without editing the viewer. Verify the same patch returns at the current frame; no reuse of bowel physics. |
 | T-068 | Assess an [MRI slice stack and matching labels](./RESEARCH.md#mri-slices-and-3d-anatomy) for an external anatomy comparison | US-01, FR-15, OQ-04 | Later, unestimated. Document rights, subject grouping, field of view, acquisition state and resolution. Compare visible boundaries and surrounding landmarks only. No patient uploads or v1 scan dependency. |
 
+## Research investigations
+
+**T-069 through T-076 approved by the project owner, 2026-12-26.** These are unestimated investigations outside the v1 baseline. Each retains its stated prerequisites. T-074 through T-076 belong to the [separate scene replay draft](./concepts/scene-replay/CONCEPT-IDEA.md) and still require its own approvals. None adds a control, data feed or device connection to the desk.
+
+| ID | Research question | Prerequisites and proposed owner | Evidence to review before expanding scope |
+| --- | --- | --- | --- |
+| T-069 | Does a [microscopic reference](./RESEARCH.md#10-what-microscopy-adds) clarify the five layers? | T-009, OQ-04 · anatomy reviewer | Compare a calibrated crest and trough with the schematic. Separate plica, villi, crypts and brush border. A cropped muscle coat stays unknown; a channel stack is not depth. Record rights, region, specimen, orientation, coverage and correspondence. |
+| T-070 | Can a record constrain [active versus passive wall response](./RESEARCH.md#what-would-determine-muscle-tension)? | T-021, OQ-05 · biomechanics reviewer | Audit time-matched local geometry, pressure difference, restraint, passive reference and uncertainty. Identify held-out records or report which quantities remain unidentifiable. No pooled human/animal coefficients or new specimen work. |
+| T-071 | Can a camera keep the same [finite patch in view](./RESEARCH.md#would-a-camera-see-the-same-spot)? | T-048, OQ-02 · imaging reviewer | Compare forward and side views over identical synthetic motion. Separate crop, occlusion, usable detail, roll and reacquisition. A display resize must not change source coverage. A hidden or ambiguous patch cannot inherit the nearest fold's identity. |
+| T-072 | Which [mechanical comparisons](./RESEARCH.md#surface-stiffness-and-wall-integrity) are defensible? | T-030 and T-070, OQ-05 · biomechanics reviewer | Keep directional tension, surface response and shear-wave speed in distinct panels with units, method, spread and unavailable regions. Use the 33 ileal observations only as a method check, not a jejunal law. Keep layer continuity and leakage separate under T-052. |
+| T-073 | Is microscopic area counted exactly once? | T-040, T-044 and T-069, OQ-06 · transport reviewer | Compare equivalent explicit and effective area conventions on synthetic material. Match transfer and both balances, reject a repeated area multiplier and distinguish dry from unobserved intervals. |
+| T-074 | Can an independent reader reconstruct the [scene snapshot](./concepts/scene-replay/CONCEPT-IDEA.md#4-the-idea)? | Separate concept and specification approval · replay reviewer | Distinguish F03 samples 60 and 61, match the four displayed readings and preserve the view flags. Reject an unavailable version instead of approximating. |
+| T-075 | Can [two offline readers](./concepts/scene-replay/RESEARCH.md#a-substitution-test-using-the-same-frame) substitute for each other? | T-074 and explicit companion scope · interoperability reviewer | Match one-based frame 8 and zero-based copy index 7 only with documented provenance, frame mapping and clock. Reject a preview, missing map, reset clock and unsupported version. Report losses in the receipt. No device commands. |
+| T-076 | Does the [two-room handoff](./concepts/scene-replay/RESEARCH.md#6-two-json-messages) preserve uncertainty? | T-075 and synthetic correspondence truth · imaging reviewer | Recover an unambiguous match and withhold the disputed overlay when two loops are plausible despite identical external landmarks. Report correct, wrong, unknown and unavailable cases separately. |
+
 ## ⛔ Blocked
 
-T-020 is the next independent teaching comparison, not a second request to approve the plan. T-021 waits for that comparison. No human responses to the replay have been recorded; T-060 remains a later v1 check.
+**T-020 · project owner · proposed check-in 2026-12-30.** Confirm T-019 review and obtain the two independent human comparisons. T-021 waits for that evidence and a scope decision if the replay adds nothing. No human responses have been recorded. AI critiques, software checks and a prepared form cannot close this gate. T-060 remains a separate later v1 check.
 
 ## ✅ Done
 
-2026-12-24: T-001 through T-003 cleared for the local illustration under the owner's delegated decision. See the [review handoff](#review-handoff). No publication or live-subject work authorized.
+2026-12-24: T-001 through T-003 cleared for the local illustration under the owner's delegated decision. See the [review handoff](#review-handoff). [Public review](./PLAN.md#7-environments-and-deployment) was authorized separately on 2026-12-25. No live-subject work is included.
 
 ### Local verification, 2026-12-24
 
 - **T-004 to T-006:** [Launch instructions](./README.md#run-locally). A fresh locked install reproduced the static bundle. The local page, map and evidence opened with no external runtime dependency. Map-only checkpoint: entry page SHA-256 prefix `95acacca72f6`.
 - **T-007 to T-019:** `jejunum-desk` scene 1.0, entry page SHA-256 prefix `58793224983f`. Five [model checks](./tests/teaching.test.js) and seven [Edge journeys](./tests/desk.spec.js) passed. Each reassembled cutout matched an untouched frame's WebGL pixels, projected labels and readings. The tests also cover a lost graphics capability and motion preferences.
 - **Timing check, not clinical validation:** Windows, Edge 159.0.4402.72 headless, 1280 x 800. With a loaded exploded ring, each of 20 steps reached the second animation frame after updating the displayed clock within 250 ms (slowest 183 ms). This includes a paint opportunity, not a hardware display latency measurement.
+
+### M1 review preparation, 2026-12-26
+
+- **T-007/008/019:** Missing names and duplicate fold stations now fail explicitly. Five invalid catalog examples (missing name, repeated station, missing initial fold, missing fold list, missing provenance) left playback disabled and the region map accessible in Edge.
+- **T-010/011:** In Shortening only, F02 sample 5 previously displayed `-0.0%` narrowing in Edge. Centering the ring before measuring eliminated translation round-off at its source. All 2,420 fold/motion/sample combinations retained the same circumference at displayed precision as the world-coordinate perimeter. The chart, accessible time label and observation agree on `0.0%` for the reproduced case.
+- **Local candidate:** `jejunum-desk` 1.0, entry SHA-256 prefix `c596ef93e545`. Six model checks and eleven browser journeys passed. Edge 159.0.4402.72, 1280 x 800: all 20 loaded steps reached the second animation frame within 250 ms (slowest 67 ms).
+- **T-020 materials:** [Blank packet](./M1-REVIEW.pdf), SHA-256 prefix `5ac87b51b722`. Six unseen case pairs checked against the source traces. The 16 fields saved and reopened in two isolated test copies; the original is blank. This is not ticket acceptance.
 
 ### Calibration log
 
@@ -175,6 +234,7 @@ Entries below are **partial checkpoints**, not completed-task times. Start a rec
 | M0 / T-003 | Readiness | 2 | 2026-12-24 18:33:47 / 18:37:22 | unknown | 3.6 | unknown | unknown | Owner go-ahead, scope and port checks; no deadline or weekly capacity assumed. |
 | M0 / T-004 to T-006 | Local delivery | 6 | 2026-12-24 18:37:22 / pending | unknown | 5.0 | unknown | unknown | Through 18:42:21 UTC. Built twice, checked offline. Two earlier ports occupied; moved to 4183. |
 | M1 / T-007 to T-019 | Original geometry, UI and verification | 40 | 2026-12-24 18:42:21 / pending | unknown | 50.8 | unknown | unknown | Through 19:33:07 UTC. Includes fixing a cross-section import, label collisions and tests sampling before reassembly settled. Excludes T-020. |
+| M1 / T-020 | Matched still, case sheets and response form | 2 | 2026-12-26 21:40:31 / pending | unknown | 19.2 | unknown | unknown | First packet check through 21:59:41 UTC. Wall time overlaps microscopy research and M1 fixes; not a separate measure of active effort. Human results pending. |
 
 **T-001 follow-up, 2026-12-24:** AI-A and AI-B ran in parallel (reported elapsed times at retrieval: 113 s and 144 s respectively). Keep these separate from the form preparation above. They overlap and are not human reviewer minutes.
 
@@ -207,4 +267,6 @@ See [specification section 12](./SPECIFICATION.md#12-open-questions-carried-forw
 - [ ] New ideas went to Later, not silently into Now.
 - [ ] The first Now item is the most valuable available action.
 
-**Backlog review:** Project owner / 2026-12-24. **Verdict:** Approved. Ticket order, prerequisites and original v1 hours are unchanged. The weekly checklist is for ongoing work; this approval does not close delivery tickets.
+**Backlog review:** Project owner / 2026-12-24. **Verdict:** Approved baseline. Ticket order, prerequisites and original v1 hours are unchanged.
+
+**Addendum review:** Project owner / 2026-12-26. **Verdict:** Approved the [M2 entry checks](#entry-checks-for-m2) and [eight research investigations](#research-investigations). Approval of the work does not establish its results or close delivery tickets.
