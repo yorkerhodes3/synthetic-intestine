@@ -4,6 +4,7 @@ import { measureSection } from '../review/fold-profile.js';
 import { checkScene, layers, scene } from '../src/scenes/jejunum.js';
 import { angle, changeStage, intactView, lastFrame, radiusAt, replayFor, sectionAt, sectors, station } from '../src/model/teaching.js';
 import { journeyPose, route, stops } from '../src/model/journey.js';
+import { makeVilli } from '../src/views/tissues.js';
 import { deform, wallMeshes } from '../src/views/wall.js';
 
 test('a tracked ring and its axial landmarks distinguish the three motions from a camera change', () => {
@@ -29,6 +30,77 @@ test('shortening alone keeps every tracked circumference exactly at its referenc
     for (const reading of readings) {
       assert.equal(reading.circumference, readings[0].circumference, fold);
       assert.equal(reading.narrowing, 0, fold);
+    }
+  }
+});
+
+test('the illustrative wave visits folds in material order and returns to its starting geometry', () => {
+  const { samples, traces } = replayFor('wave');
+  assert.deepEqual(samples[0].rings, samples.at(-1).rings);
+  let lastPeak = -1;
+  for (const { id } of scene.folds) {
+    const series = traces.get(id);
+    const peak = series.reduce((best, point, i) => point.narrowing > series[best].narrowing ? i : best, 0);
+    assert.ok(peak > lastPeak);
+    assert.ok(series[peak].narrowing > 19 && series[peak].shortening > 4);
+    assert.equal(series[0].narrowing, 0);
+    assert.equal(series.at(-1).shortening, 0);
+    lastPeak = peak;
+  }
+});
+
+test('villi share the mucosal surface and follow their material patch through each cut', () => {
+  const villi = makeVilli();
+  const visible = layers.map(() => true);
+  const parts = (view, stage, mask = visible) => {
+    const meshes = wallMeshes([], 'F03', view, stage, mask);
+    const linings = meshes.filter(m => m.userData.lining);
+    for (const mesh of linings) {
+      assert.equal(mesh.userData.layer, layers.length - 1);
+      villi.attach(mesh);
+    }
+    return linings;
+  };
+  const sites = mesh => mesh.children.flatMap(block => block.userData.sites);
+  const [whole] = parts('outside', intactView());
+  const all = new Set(sites(whole));
+  assert.ok(all.size > 0);
+  assert.deepEqual(new Set(sites(parts('lumen', intactView())[0])), all);
+  const half = sites(parts('long', intactView())[0]);
+  assert.equal(half.length, all.size / 2);
+  assert.ok(half.every(site => all.has(site) && site.lz + site.rz <= 0));
+  const [slice] = parts('cross', intactView());
+  assert.ok(sites(slice).length > 0 && sites(slice).every(site => site.i === station(0) && site.u === 0));
+  assert.deepEqual(parts('outside', intactView(), visible.with(-1, false)), []);
+  for (const shape of ['ring', 'window']) {
+    const stage = changeStage(intactView(), 'lift', 5, shape);
+    const [attached, lifted] = parts('outside', stage);
+    const patch = sites(lifted), rest = sites(attached);
+    assert.ok(lifted.userData.lifted && patch.length > 0);
+    assert.equal(rest.length + patch.length, all.size);
+    assert.deepEqual(new Set([...rest, ...patch]), all);
+    const [lens] = parts('lumen', stage);
+    assert.deepEqual(sites(lens), rest);
+    const remaining = new Set(rest);
+    const [cutaway] = parts('long', stage);
+    assert.deepEqual(sites(cutaway), half.filter(site => remaining.has(site)));
+    const cut = sectionAt('F03', shape);
+    assert.ok(patch.every(s => s.i >= cut.left && s.i < cut.right && s.j < cut.arc));
+    const root = lifted.children[0];
+    const s = root.userData.sites[0];
+    for (const sample of [replayFor('wave').samples[0], replayFor('wave').samples[60]]) {
+      deform(lifted, sample);
+      villi.update(lifted, sample, 8, null);
+      const stride = cut.right - cut.left + 1;
+      const corners = lifted.geometry.attributes.position.array;
+      const index = stride * (cut.arc + 1 + s.j) + s.i - cut.left;
+      const d = Math.max(s.u + s.v - 1, 0);
+      for (let k = 0; k < 3; k++) {
+        const at = offset => corners[(index + offset) * 3 + k];
+        const expected = (1 - s.u - s.v + d) * at(0) + (s.u - d) * at(1)
+          + (s.v - d) * at(stride) + d * at(stride + 1);
+        assert.ok(Math.abs(root.instanceMatrix.array[12 + k] - expected) < 1e-5);
+      }
     }
   }
 });

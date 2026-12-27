@@ -141,9 +141,28 @@ Owner-requested additions to the inspection experience, outside the 63-ticket ba
 - **T-078 · Microscopy (FR-15, T-069).** Given a model or camera view, pause both clocks and open one of four [annotated fields](./RESEARCH.md#microscopy-atlas). Locate a number, zoom and verify the source ruler. Closing the atlas must not change the experiment. An unavailable image must not inherit the last field's pixels.
 - **Checks:** 21 Node tests and 18 Edge journeys passed, including full-screen touch selection and microscope pinch. The camera sweep covered 436,326 combinations of lens, distance and time across scripted and dry active cases. The sampled distance to the reference lining exceeded the illustrated 0.6 mm tip height throughout; this is a graphics check, not physical clearance. Corrected an overlap with the lumen label and teardown notice on narrow devices and rechecked 48 layouts.
 
+**T-078 follow-up, 2026-12-27.** Keep the rodent atlas below Teardown only. Exit full screen to reach it; there is no microscope shortcut on the model. No more gallery work is planned. Next evidence questions: [T-069](#t-069-review-checkpoint) needs independent anatomy review; T-073 will check that a future exchange model counts microscopic surface area only once. Neither task assigns the images to the selected fold.
+
+#### Integrated inspection camera
+
+**T-077 follow-up · 2026-12-27 · local review.** [Try the lengthwise view](http://127.0.0.1:4183/?view=camera) and select **Play both**. Keep Fly-through as an entry point while evaluating the combined workflow. The tissue replay, camera travel and teardown are independent. No changes to the original v1 effort estimates or the separate capsule prerequisites.
+
+- **Surface ownership:** [geometry checks](./tests/teaching.test.js) verify shared sites in Exterior and Lumen, a half section and a transverse profile, hidden mucosa, and disjoint attached/lifted sites for both cutouts. Sampled roots remain on their rendered triangles as the wall moves.
+- **Dual view:** [browser checks](./tests/desk.spec.js) exercise dragging, the optional view cone, a projected off-slice marker, both clocks moving, independent scrubbing, enlargement and return. Switching valid mechanics inputs keeps playback available. Missing data suppresses both views and stops playback.
+- **Opening consistency:** At the same pose the earlier preview showed identical pixels for the intact, lengthwise, window and ring cases. Both lens sizes now [respect the display cuts](./RESEARCH.md#shared-mucosa-and-inspection-camera). Check that moving a detached piece does not fill its gap and that reassembly restores the original view and readings. Estimated 2–4 engineering hours for rendering and regression checks, not a revision of the v1 baseline or an estimate for simulating tissue removal.
+- **Scripted motion:** the added wave visits all five named rings in order, returning to its reference shape. A sweep at 0.1 mm increments over three camera paths and 121 samples checked 218,163 poses. The minimum sampled radial margin to the lining was 1.91 mm, greater than the illustrative villus height. This is a graphics check, not a statement about a device.
+
 ## ⏭️ Next — after the capsule-free review
 
 ### M3: Case A movement and load
+
+**Local entry checks, 2026-12-26 · T-031 to T-033.** [Static control](./review/passive-capsule.js) · [assumptions and results](./RESEARCH.md#passive-capsule-controls) · [tests](./tests/segment.test.js). These checks exercise the next three criteria without introducing a capsule into either published mode. The M2 reference review remains distinct from acceptance of a moving solid.
+
+- Given a sealed, stationary synthetic body, compare empty and occupied space. The solid excludes 0.395841 mL once; no liquid is created or lost.
+- Given a positive gap at the test fold and nonzero pressure, direct contact stays zero. Touch alone has an unknown reaction. Overlap is rejected.
+- Given opposing imposed reactions, distinguish compression from net force. Check an unequal pair against its wall reaction as well as the symmetric case.
+
+**Next integration decision:** T-034/035 need a common force and moment balance and a wall reaction that affects the next sample. Neither the fly-through coordinates nor a prescribed displacement is a solution to that problem.
 
 | ID | Task | Ref | Size | Needs | Output / check |
 | --- | --- | --- | --- | --- | --- |
@@ -207,6 +226,13 @@ Not included in the effort estimate. Promote only after a scope decision.
 | T-066 | Compare calculated and pressure-only load estimates against held-out records | US-03, OQ-05 | Requires matched measurements, uncertainty and a separate decision about predictive claims. |
 | T-067 | Replay a bending leaf with the same selection, separation, labels and reassembly controls | US-07, FR-21 | Unestimated portability test after v1. Swap shape, layers, supported operations and motion data without editing the viewer. Verify the same patch returns at the current frame; no reuse of bowel physics. |
 | T-068 | Assess an [MRI slice stack and matching labels](./RESEARCH.md#mri-slices-and-3d-anatomy) for an external anatomy comparison | US-01, FR-15, OQ-04 | Later, unestimated. Document rights, subject grouping, field of view, acquisition state and resolution. Compare visible boundaries and surrounding landmarks only. No patient uploads or v1 scan dependency. |
+| T-079 | Evaluate a [preoperative scan walkthrough](./RESEARCH.md#preoperative-scan-walkthrough) for a surgeon to explore one individual bowel segment | US-01, US-06, FR-15, FR-17, OQ-04 | Requested 2026-12-27, unestimated, outside v1. Build on T-068 and T-077. Requires separate scope and data approval, an abdominal radiologist and a surgeon reviewer. |
+
+### T-079 review criteria
+
+- **First demonstration:** use a synthetic scan with a known path, then an authorized, de-identified retrospective case in a separate offline environment. Given a reviewed lumen and nearby landmarks, moving the camera must highlight the corresponding source slices and vice versa. Show scan time, coverage and uncertainty alongside the reconstruction.
+- **Failure cases:** test two touching loops, a collapsed interval, missing slices and a mismatched image/label frame. Stop the route or reject the case with a reason. Never bridge a gap to the nearest loop or silently substitute the generic segment.
+- **Decision:** compare source slices alone with linked 3D review. Record uninterrupted coverage, wrong-loop transitions, independent landmark and surface errors in mm, reviewer disagreements and scan-to-review time, including unusable cases. No patient upload, live registration, operative guidance or individual tissue mechanics in this ticket.
 
 ## Research investigations
 
@@ -288,7 +314,7 @@ See [specification section 12](./SPECIFICATION.md#12-open-questions-carried-forw
 | OQ-01 | What does the interactive view teach that the annotated still does not? | T-001, T-020, T-060 |
 | OQ-02 | Which motions and component states are independently observable? | T-048, T-065 |
 | OQ-03 | Which receiving compartment is represented, and which tissue outcomes remain unknown? | T-040, T-052 |
-| OQ-04 | Which inputs have compatible region, loading and release evidence? | T-002, T-021, T-031, T-068 |
+| OQ-04 | Which inputs have compatible region, loading and release evidence? | T-002, T-021, T-031, T-068, T-079 |
 | OQ-05 | Are independent paired pressure, motion and contact measurements available? | T-030, T-066 |
 | OQ-06 | Is there a compatible water-corrected solute reference and a transport reviewer? | T-040 |
 | OQ-07 | Who owns review and capacity, what is the spending limit, and what stays outside v1? | T-003 |

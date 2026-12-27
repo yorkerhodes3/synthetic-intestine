@@ -109,72 +109,131 @@ export function makeMaterials() {
   return materials;
 }
 
-// Schematic villi for close viewing only. Each tuft retains material coordinates
-// between two rings. Only nearby blocks need instance matrices as the camera travels.
-export function makeVilli() {
-  const group = new THREE.Group();
-  const shape = new THREE.LatheGeometry([
-    new THREE.Vector2(1.1, -0.45), new THREE.Vector2(1.05, 0.08), new THREE.Vector2(0.92, 0.65),
-    new THREE.Vector2(0.75, 0.87), new THREE.Vector2(0.44, 0.97), new THREE.Vector2(0, 1),
-  ], 9);
+function villusShape(detailed) {
+  const profile = detailed
+    ? [[1.15, -0.28], [1, 0.16], [0.87, 0.63], [0.65, 0.86], [0.36, 0.97], [0, 1]]
+    : [[1.1, -0.2], [0.73, 0.75], [0, 1]];
+  const shape = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), detailed ? 9 : 5);
   const colors = [];
   const positions = shape.getAttribute('position');
   for (let i = 0; i < positions.count; i++) {
     const t = Math.max(0, positions.getY(i));
+    positions.setX(i, positions.getX(i) + 0.28 * t ** 2);
     colors.push(0.38 + t * 0.62, 0.24 + t * 0.76, 0.28 + t * 0.72);
   }
   shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const material = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x865749 });
+  return shape;
+}
+
+// Material sites are seeded once. The root uses the same diagonal as SurfaceGrid,
+// so it stays on the deformed triangle rather than a smoothed copy of the wall.
+function villusSites() {
   const random = noise(376);
-  const up = new THREE.Vector3(0, 1, 0);
-  const light = new THREE.Color(0xf9ac95), dark = new THREE.Color(0xbe6061);
-  const dummy = new THREE.Object3D();
-  const normal = new THREE.Vector3();
-  const block = 8;
-  for (let start = 0; start < lastStation; start += block) {
-    const end = Math.min(start + block, lastStation);
-    const count = (end - start) * sectors * 3;
-    const mesh = new THREE.InstancedMesh(shape, material, count);
-    mesh.frustumCulled = false;
+  const rows = Array.from({ length: lastStation + 1 }, (_, i) =>
+    Array.from({ length: sectors + 1 }, (_, j) => {
+      const theta = angle(j), r = radiusAt(i, theta, layers.length);
+      return { y: r * Math.cos(theta), z: r * Math.sin(theta), r };
+    }));
+  const blocks = [];
+  for (let start = 0; start < lastStation; start += 8) {
+    const end = Math.min(start + 8, lastStation);
     const sites = [];
-    for (let n = 0; n < count; n++) {
-      const i = start + Math.floor(n / (sectors * 3));
-      const theta = angle((n % (sectors * 3) + random()) / 3);
-      const a = radiusAt(i, theta, layers.length), b = radiusAt(i + 1, theta, layers.length);
-      sites.push({
-        i, a, b, fraction: (n % 2 + random()) / 2, y: Math.cos(theta), z: Math.sin(theta),
-        slope: 0.78 * (b - a) / scene.step + (random() - 0.5) * 0.36,
-        width: 0.105 + random() * 0.065, height: 0.34 + random() * 0.26,
-      });
-      mesh.setColorAt(n, dark.clone().lerp(light, 0.25 + 0.62 * random()));
+    for (let i = start; i < end; i++) {
+      for (let n = 0; n < sectors * 3; n++) {
+        const j = Math.floor(n / 3), v = (n % 3 + random()) / 3, u = (n % 2 + random()) / 2;
+        const a = rows[i][j], b = rows[i][j + 1], c = rows[i + 1][j], d = rows[i + 1][j + 1];
+        const l = Math.min(1 - u, v), r = v - l;
+        const theta = angle(j + v) + (random() - 0.5) * 0.3;
+        const slope = ((1 - v) * (c.r - a.r) + v * (d.r - b.r)) / scene.step;
+        sites.push({
+          i, j, u, v,
+          ly: a.y * (1 - u - l) + b.y * l, lz: a.z * (1 - u - l) + b.z * l,
+          ry: c.y * (u - r) + d.y * r, rz: c.z * (u - r) + d.z * r,
+          y: Math.cos(theta), z: Math.sin(theta), slope: 0.8 * slope + (random() - 0.5) * 0.46,
+          width: 0.095 + random() * 0.063, height: 0.31 + random() * 0.29,
+          aspect: 0.6 + random() * 0.55, tint: 0.21 + random() * 0.68,
+        });
+      }
     }
-    mesh.userData = { start, end, sites };
-    group.add(mesh);
+    blocks.push({ start, end, sites });
+  }
+  return { rows, blocks };
+}
+
+function sitesForLining({ rows }, block, { bands, slice }) {
+  if (slice === null) {
+    return block.sites.filter(({ i, j }) => bands.some(({ i0, i1, j0, j1 }) => {
+      const sector = j < j0 ? j + sectors : j;
+      return i >= i0 && i < i1 && sector >= j0 && sector < j1;
+    }));
+  }
+  // A transverse section shows only profiles intersecting the plane at the ring.
+  const profiles = [];
+  if (slice < block.start || slice > block.end) return profiles;
+  for (const site of block.sites) {
+    const distance = Math.abs(site.i + site.u - slice) * scene.step;
+    if (distance >= site.width) continue;
+    const a = rows[slice][site.j], b = rows[slice][site.j + 1];
+    profiles.push({
+      ...site, i: slice, u: 0, slope: 0, ry: 0, rz: 0,
+      ly: a.y + (b.y - a.y) * site.v, lz: a.z + (b.z - a.z) * site.v,
+      width: Math.sqrt(site.width ** 2 - distance ** 2),
+    });
+  }
+  return profiles;
+}
+
+export function makeVilli() {
+  const atlas = villusSites();
+  const fine = villusShape(true), coarse = villusShape(false);
+  const close = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x865749 });
+  const distant = new THREE.MeshPhongMaterial({ vertexColors: true, color: 0xd5b5b5, specular: 0x170b09 });
+  const light = new THREE.Color(0xf9ac95), dark = new THREE.Color(0xbe6061);
+  const axis = new THREE.Vector3(), inward = new THREE.Vector3(), across = new THREE.Vector3();
+  const matrix = new THREE.Matrix4(), color = new THREE.Color();
+
+  function attach(lining) {
+    for (const block of atlas.blocks) {
+      const sites = sitesForLining(atlas, block, lining.userData.lining);
+      if (!sites.length) continue;
+      const mesh = new THREE.InstancedMesh(coarse, distant, sites.length);
+      mesh.frustumCulled = false;
+      sites.forEach((site, i) => mesh.setColorAt(i, color.lerpColors(dark, light, site.tint)));
+      mesh.userData = { start: block.start, end: block.end, sites };
+      lining.add(mesh);
+    }
   }
 
-  function update(sample, cameraStation) {
-    for (const mesh of group.children) {
+  function update(lining, sample, pixelsPerMm, cameraStation, inset) {
+    for (const mesh of lining.children) {
       const data = mesh.userData;
-      mesh.visible = data.start < cameraStation + 72 && data.end > cameraStation - 72;
+      const distance = cameraStation == null ? 0 : Math.max(0, data.start - cameraStation, cameraStation - data.end);
+      mesh.visible = distance <= 72;
+      const detailed = cameraStation == null ? pixelsPerMm >= 15 : distance < (inset ? 12 : 28);
+      mesh.geometry = detailed ? fine : coarse;
+      mesh.material = cameraStation != null || detailed ? close : distant;
       if (!mesh.visible || data.sample === sample) continue;
       for (let n = 0; n < data.sites.length; n++) {
         const site = data.sites[n], left = sample.rings[site.i], right = sample.rings[site.i + 1];
-        const v = site.fraction, u = 1 - v;
-        const a = u * left.scale * site.a, b = v * right.scale * site.b;
-        dummy.position.set(
-          u * left.x + v * right.x - (a * left.ty + b * right.ty) * site.y,
-          u * left.y + v * right.y + (a * left.tx + b * right.tx) * site.y,
-          (a + b) * site.z,
+        const v = site.u, u = 1 - v;
+        const a = left.scale * site.ly, b = right.scale * site.ry;
+        // Build the local frame directly, using one radial and two tangential axes.
+        const { tx, ty } = left;
+        axis.set(tx, ty, 0);
+        inward.set(ty * site.y, -tx * site.y, -site.z).addScaledVector(axis, site.slope).normalize();
+        across.crossVectors(axis, inward).normalize();
+        axis.crossVectors(inward, across).multiplyScalar(site.width);
+        matrix.makeBasis(axis, inward.multiplyScalar(site.height), across.multiplyScalar(site.width * site.aspect));
+        matrix.setPosition(
+          u * left.x + v * right.x - a * left.ty - b * right.ty,
+          u * left.y + v * right.y + a * left.tx + b * right.tx,
+          left.scale * site.lz + right.scale * site.rz,
         );
-        normal.set(left.ty * site.y + left.tx * site.slope, -left.tx * site.y + left.ty * site.slope, -site.z).normalize();
-        dummy.quaternion.setFromUnitVectors(up, normal);
-        dummy.scale.set(site.width * 1.12, site.height, site.width);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(n, dummy.matrix);
+        mesh.setMatrixAt(n, matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
       data.sample = sample;
     }
   }
-  return { group, update };
+  return { attach, update };
 }

@@ -83,7 +83,7 @@ export function createMechanics(state, pause, refresh) {
   }
 
   function queue() {
-    pause();
+    if (!state.inspection.active) pause();
     cancelAnimationFrame(pending);
     pair = problem = null;
     if (byId('comparison').value !== 'pair') selectRun('baseline');
@@ -93,7 +93,7 @@ export function createMechanics(state, pause, refresh) {
   }
 
   mode.onclick = () => {
-    pause();
+    if (!state.inspection.active) pause();
     active = !active;
     press('mechanics', active);
     mode.title = active ? 'Return to scripted illustration' : 'Compare calculated wall responses';
@@ -124,6 +124,7 @@ export function createMechanics(state, pause, refresh) {
   byId('comparison').onchange = byId('liquid').onchange = queue;
   metric.onchange = refresh;
   byId('reset-mechanics').onclick = byId('run-reset').onclick = () => {
+    pause();
     for (const id of ['comparison', 'load', 'liquid', 'metric']) byId(id).selectedIndex = 0;
     press('circular', false);
     press('longitudinal', false);
@@ -182,7 +183,7 @@ export function createMechanics(state, pause, refresh) {
     byId('response-table').hidden = byId('pocket').hidden = !haveData;
     byId('comparison-run').parentElement.hidden = byId('other-reading').hidden = !second;
     if (!haveData) {
-      pause();
+      if (!pending) pause();
       byId('record-text').value = '';
       byId('annotations').replaceChildren();
       const gap = pair?.failure;

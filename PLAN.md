@@ -137,6 +137,8 @@ The second address remains the M0 delivery target. Restore locked dependencies, 
 
 **Optical views, requested 2026-12-26.** The [guided camera and microscope](./README.md#take-a-closer-look) are inspection controls outside the original hour estimate. Camera motion follows the deformed reference axis and never drives the solver. The 3D lining uses generated geometry. Four [public-domain NTP rodent fields](./RESEARCH.md#microscopy-atlas) ship with the offline viewer, separate from the synthetic wall and from one another. No human scans, tissue registration or device path is implied.
 
+**Camera integration, 2026-12-27.** Keep Fly-through as a shortcut for review, not a fifth anatomy model. The inset and enlarged Lumen lens use one camera pose. The overview retains its own orbit and zoom. A single draw cycle advances two independent cursors: the tissue sample and the camera's location on its reference path. Every projection uses the same material sites for the villi. The moving lens never supplies load, capsule travel or a new measurement patch. See the [integrated camera checks](./BACKLOG.md#integrated-inspection-camera).
+
 ## 8. Quality bar
 
 - **Ready:** approved scope, small task, named requirement or infrastructure reason, completed prerequisites, test case and expected observation. Declare numerical tolerances and units before running checks.

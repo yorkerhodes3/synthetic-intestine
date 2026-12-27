@@ -20,11 +20,18 @@ The first package restore needs a registry or a populated npm cache. The built a
 
 ## Take a closer look
 
-**[Fly through the lumen](https://yorkerhodes3.github.io/synthetic-intestine/?view=fly-through).** Press the teal play button on the dark camera rail. The guided route follows 60 mm of the reference axis, approaches the lining three times, then looks back through the folds. Switch to **Centerline** to see the route or **Wall detail** to skim the illustrative villi. Drag to look around and scroll or pinch to zoom. Use the rail to scrub or jump between the five named folds. Try **Full screen** on a phone.
+**[Try the integrated camera locally](http://127.0.0.1:4183/?view=camera).** Press **Play both**. The lengthwise view shows a scripted **Undulating wave** and a live view inside the same moving segment. Select the inset or **Lumen** to look through the lens. **Overview** returns to the prior projection without resetting the camera. The [first-person shortcut](http://127.0.0.1:4183/?view=fly-through) opens the same tool enlarged. Both links start paused.
 
-The direct link opens paused. The **Fly-through** button on the desk starts the trip unless reduced motion is enabled. Space with the model focused controls the camera during a trip. Starting the tissue replay holds the camera at its current station, and vice versa. The speed selector applies to either clock. **Exit tour** (X on small screens) restores the previous view. The measurement ring stays selected even when the camera passes a different fold. This is not a capsule trajectory or recorded footage.
+- **Tissue:** use the bottom timeline, motion selector, speed and Play. The original **Combined motion** remains the default on a fresh desk. In Mechanics, the bottom timeline follows the calculated run instead.
+- **Camera:** choose **Fly-through** from any projection. It starts camera travel unless reduced motion is enabled. The camera rail has its own play, speed, stops and slider. Scrubbing either clock pauses only that clock. **Play both** starts any stopped clock; **Pause both** holds both. Opening a dialog pauses both.
+- **Position:** drag the marker in Exterior or Lengthwise, or use **To fold** to move to the tracked ring. Moving the camera never selects a new measurement ring. A dashed marker in Cross-section is a projection; the feed reports its distance from the selected slice. **View cone** shows the lens field, not a guarantee that tissue is visible.
+- **Lens:** Guided travels 60 mm of the reference axis with three close passes and a turn back. Try Centerline or Wall detail. Drag, pinch or scroll in the enlarged view to look around or zoom without changing the overview. The **X** at the top right of the camera controls closes the camera without stopping tissue playback or exiting full screen.
 
-**[Open the microscope](https://yorkerhodes3.github.io/synthetic-intestine/?view=microscopy).** Choose **Wall**, **Villus**, **Collagen** or **Brush border**. Select a printed number or its key to locate a structure. Pan by dragging or using the arrow keys. Zoom with the wheel, pinch or +/−, and use **Fit image** or Home to reset. Opening the atlas pauses both clocks. Closing it returns to the same inspection.
+The inset and **Look through** show the same display cuts. In **Lengthwise**, choose **Centerline** to see the open half. Switch to **Exterior** for a whole tube. At Fold 03, put the camera at 22 mm and try **Window**, **Ring** and **Reassemble** without moving it. The lining and its villi leave the opening together. **Peel** leaves the lining in place unless you hide it. **Cross-section** remains a reference slice, not a cut through the whole segment.
+
+Detached pieces stay in the overview. The camera shows the space they leave, not a change in the physics. Measurements still come from the intact sample. See [how the two views correspond](./RESEARCH.md#shared-mucosa-and-inspection-camera).
+
+**[Microscopy reference](https://yorkerhodes3.github.io/synthetic-intestine/?view=microscopy).** Exit full screen to find **Microscopy** below **Teardown** in the inspector. In Mechanics, choose **Layers & teardown** first. On a phone, scroll below the timeline. Choose **Wall**, **Villus**, **Collagen** or **Brush border**. Select a printed number or its key to locate a structure. Pan by dragging or using the arrow keys. Zoom with the wheel, pinch or +/−, and use **Fit image** or Home to reset. Opening the atlas pauses both clocks. Closing it returns to the same inspection.
 
 These are [four real rodent jejunum micrographs](./RESEARCH.md#microscopy-atlas) from M. Dykstra, National Toxicology Program, *Rodent Ultrastructure Atlas*, figures 6–9. They are separate fields, not zoom levels of the synthetic model. The ruler is approximate and follows each source bar. The images cannot establish human layer strength.
 
@@ -37,7 +44,7 @@ These are [four real rodent jejunum micrographs](./RESEARCH.md#microscopy-atlas)
 5. Advance one frame with **Next frame** in the playback bar. Read the values, then **Reassemble**. The readings must stay at that new frame. Teardown spacing is illustrative; no measurement comes from the artificial gap.
 6. Try **Camera only**. The view changes without a change in either measured length. **Evidence** explains sources and assumptions. **Observation** pauses the scene and lets you copy a local text snapshot.
 
-Use Tab to reach the controls and Enter to activate buttons. With the model focused, arrow keys rotate, +/− zoom and Home restores the camera. Space plays or pauses when the model is focused. The timeline and teardown sliders have separate keyboard controls. Escape closes a dialog.
+Use Tab to reach the controls and Enter to activate buttons. With the model focused, arrow keys rotate, +/− zoom and Home restores the camera. Space controls tissue playback in the overview and camera travel when looking through the lens. The camera, timeline and teardown sliders accept arrow keys independently. Escape closes a dialog, exits full screen or steps back from the lens.
 
 **Full screen** is the expand icon next to **Reset camera**. It gives the model the entire screen, keeping the region map, views, camera controls and Play/Pause available. Use **Exit full screen** or Escape to return to the inspector and timeline without resetting your work. If the browser disallows full screen, the model fills the browser window instead.
 
@@ -79,6 +86,8 @@ node .\review\segment-check.js
 ```
 
 The [first check](./review/ring-comparison.js) prints the scripted F03 landmark readings, the [passive example](./RESEARCH.md#passive-ring-check) and the reason a two-input change is rejected. The [second](./review/segment-check.js) repeats the [coupled model](./RESEARCH.md#linked-ring-comparison) with finer time and space steps and alternative restraints. A failed tolerance or ordering reversal produces a nonzero exit. The output is a local report, not a replay or device instruction.
+
+**Next local experiment:** `node .\review\passive-capsule.js` runs [static passive-body controls](./RESEARCH.md#passive-capsule-controls) for displaced space, clearance and opposing loads. It does not move a capsule or change the workbench.
 
 ## Verify a change
 

@@ -37,9 +37,31 @@ for (const r of reference) {
   r.y -= origin.y;
 }
 
+// A compact traveling pulse starts and finishes outside the segment. Integrate
+// the changed tangents so bending alone cannot shorten the measured axis.
+function undulation(replay, t) {
+  const halfWidth = 15;
+  const peak = (t - 0.5) * (scene.length + 2 * halfWidth);
+  let x = 0, y = 0;
+  const rings = reference.map((ring, i) => {
+    const d = (position(i) - peak) / halfWidth;
+    const pulse = Math.abs(d) < 1 ? (1 + Math.cos(Math.PI * d)) / 2 : 0;
+    const turn = 0.16 * pulse;
+    const tx = ring.tx * Math.cos(turn) - ring.ty * Math.sin(turn);
+    const ty = ring.ty * Math.cos(turn) + ring.tx * Math.sin(turn);
+    const step = scene.step * (1 - replay.axial * pulse);
+    if (i) { x += step * tx; y += step * ty; }
+    return { x, y, tx, ty, scale: 1 - replay.radial * pulse };
+  });
+  const { x: cx, y: cy } = rings[lastStation / 2];
+  for (const ring of rings) { ring.x -= cx; ring.y -= cy; }
+  return rings;
+}
+
 function sampleAt(caseId, frame) {
   const replay = replays[caseId];
   const t = frame / lastFrame;
+  if (caseId === 'wave') return { frame, time: frame / scene.fps, orbit: 0, rings: undulation(replay, t) };
   const pulse = Math.sin(Math.PI * t) ** 2;
   const axialScale = 1 - replay.axial * pulse;
   const rings = reference.map(({ x, y, tx, ty }, i) => {
@@ -99,7 +121,7 @@ export function replayFor(id) {
         return {
           circumference, span,
           narrowing: 100 * (1 - circumference / baseline.circumference),
-          shortening: 100 * (1 - span / baseline.span),
+          shortening: Math.abs(span - baseline.span) < 1e-12 ? 0 : 100 * (1 - span / baseline.span),
         };
       }));
     }

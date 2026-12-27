@@ -2,20 +2,35 @@ import { expect, test } from '@playwright/test';
 
 const readouts = async page => page.locator('#instant, .readings output, .readings span').allTextContents();
 
+function keepRenderedPixels() {
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, options) {
+    return original.call(this, type, type === 'webgl2' ? { ...options, preserveDrawingBuffer: true } : options);
+  };
+}
+
 // Compare the rendered material and projected annotations, not the browser's
 // compositing of toolbars, focus rings and translucent dialogs over the canvas.
-async function renderedFrame(page) {
-  return page.locator('#anatomy').evaluate(async canvas => {
+async function renderedFrame(page, region = '#anatomy') {
+  return page.locator('#anatomy').evaluate(async (canvas, selector) => {
     const gl = canvas.getContext('webgl2');
-    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const bounds = canvas.getBoundingClientRect();
+    const area = document.querySelector(selector).getBoundingClientRect();
+    const sx = canvas.width / bounds.width, sy = canvas.height / bounds.height;
+    const width = Math.round(area.width * sx), height = Math.round(area.height * sy);
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(Math.round((area.left - bounds.left) * sx), Math.round((bounds.bottom - area.bottom) * sy),
+      width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     if (!pixels.some(value => value)) throw new Error('No rendered pixels');
+    let clear = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (!pixels[i]) clear++;
     const digest = await crypto.subtle.digest('SHA-256', pixels);
     return {
+      opening: clear / (width * height),
       pixels: Array.from(new Uint8Array(digest)),
       markers: document.querySelector('#annotations').innerHTML,
     };
-  });
+  }, region);
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -86,7 +101,11 @@ test('fly-through scrubs a separate clock, then restores the original camera, cu
   await page.locator('#anatomy').press('ArrowRight');
   const markers = await page.locator('#annotations').innerHTML();
   const sample = await readouts(page);
-  await page.locator('#fly-through').click();
+  const launch = page.getByRole('button', { name: 'Fly-through', exact: true });
+  const close = page.locator('.flight-panel').getByRole('button', { name: 'Close inspection camera' });
+  await launch.press('Enter');
+  await expect(close).toBeFocused();
+  await expect(page.locator('.explore')).toBeHidden();
   await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
   await expect(page.locator('#fly-position')).toHaveValue('0');
   const entrance = await page.locator('#anatomy').screenshot();
@@ -102,13 +121,39 @@ test('fly-through scrubs a separate clock, then restores the original camera, cu
   await page.keyboard.press('Escape');
   await page.locator('#fly-back').click();
   await expect(page.locator('#fly-position')).toHaveValue('42');
-  await page.locator('#fly-through').click();
+  await close.press('Space');
+  await expect(launch).toBeFocused();
   await expect(page.locator('#fold')).toHaveValue('F03');
   expect(await readouts(page)).toEqual(sample);
   expect(await page.locator('#annotations').innerHTML()).toBe(markers);
 });
 
-test('the guided camera plays to the end and stops on dialogs or motion playback', async ({ page }) => {
+test('the camera panel docks beside the tools and its X closes only the camera', async ({ page }) => {
+  await openDesk(page);
+  await page.locator('#fly-through').click();
+  await page.locator('#fly-position').fill('60');
+  await page.locator('#camera-preview').click();
+  const panel = page.locator('.flight-panel');
+  const close = panel.getByRole('button', { name: 'Close inspection camera' });
+  for (const fullScreen of [false, true]) {
+    if (fullScreen) await page.locator('#fullscreen').click();
+    await expect(close.locator('.lucide-x')).toBeVisible();
+    expect(await close.innerText()).toBe('');
+    const dock = await panel.boundingBox();
+    const tools = await page.locator('.camera').boundingBox();
+    expect(dock.x + dock.width).toBeLessThan(tools.x);
+    expect(dock.y + dock.height).toBeCloseTo(tools.y + tools.height, 0);
+  }
+  await page.locator('#play').click();
+  await close.click();
+  await expect(page.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+  await expect(page.locator('[data-view=outside]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pause');
+  await page.getByRole('button', { name: 'Fly-through', exact: true }).click();
+  await expect(page.locator('#fly-position')).toHaveValue('60');
+});
+
+test('the camera pauses for a dialog but runs independently of the tissue clock', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openDesk(page);
   await page.locator('#fly-through').click();
@@ -124,14 +169,148 @@ test('the guided camera plays to the end and stops on dialogs or motion playback
   await expect(page.locator('#instant')).toHaveText('1.50 s');
   await page.locator('#fly-play').click();
   await page.locator('#play').click();
-  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Pause fly-through');
   await expect(page.locator('#instant')).not.toHaveText('1.50 s');
+  await page.locator('#time').fill('45');
+  const before = Number(await distance.inputValue());
+  await expect.poll(async () => Number(await distance.inputValue())).toBeGreaterThan(before);
+  await expect(page.locator('#instant')).toHaveText('2.25 s');
+  await page.locator('#play').click();
+  await distance.fill('30');
+  const frame = await page.locator('#instant').innerText();
+  await expect(page.locator('#instant')).not.toHaveText(frame);
+  await expect(distance).toHaveValue('30');
+});
+
+test('a draggable camera, view cone and live feed share the undulating sample across projections', async ({ page }) => {
+  await page.goto('/?view=camera');
+  await page.context().setOffline(true);
+  const marker = page.locator('[data-camera]');
+  const feed = page.getByRole('button', { name: 'Look through camera' });
+  const distance = page.locator('#fly-position');
+  await expect(page.locator('#motion')).toHaveValue('wave');
+  await page.locator('#fly-align').click();
+  await expect(distance).toHaveValue('32');
+  const box = await marker.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 90, box.y, { steps: 4 });
+  await page.mouse.up();
+  expect(Number(await distance.inputValue())).toBeGreaterThan(32);
+  await expect(page.locator('#fold')).toHaveValue('F03');
+  await page.locator('#fly-cone').click();
+  await expect(page.locator('.camera-cone')).toBeVisible();
+  await page.locator('[data-view=cross]').click();
+  await expect(page.locator('.camera-marker.projected')).toBeVisible();
+  await expect(page.locator('#lining-note')).toContainText('distal to slice');
+  await page.locator('#fly-align').click();
+  await expect(page.locator('#lining-note')).toHaveText('Camera at slice');
+  await page.locator('#time').fill('0');
+  const initial = await feed.screenshot();
+  await page.locator('#time').fill('60');
+  expect((await feed.screenshot()).equals(initial)).toBe(false);
+  await page.locator('#fly-both').click();
+  await expect(page.locator('#fly-both')).toHaveText('Pause both');
+  await feed.click();
+  await expect(page.locator('#fly-return')).toBeVisible();
+  await expect.poll(async () => Number(await distance.inputValue())).toBeGreaterThan(32);
+  await expect(page.locator('#time')).not.toHaveValue('60');
+  await page.locator('#fly-return').click();
+  await expect(page.locator('[data-view=cross]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pause');
+  await page.locator('#mechanics').click();
+  await page.locator('#circular').click();
+  await expect(page.locator('#response-table')).toBeVisible();
+  await expect(page.locator('#fly-both')).toHaveText('Pause both');
+  await page.locator('#fly-both').click();
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await page.locator('#layers-tab').click();
+  await page.getByRole('button', { name: 'Hide Mucosa' }).click();
+  await page.locator('[data-view=long]').click();
+  await expect(page.locator('#lining-note')).toContainText('Mucosa hidden');
+  await page.locator('#results-tab').click();
+  await page.locator('#fly-both').click();
+  await page.locator('#load').selectOption('missing');
+  await expect(page.locator('#run-notice')).toContainText('Unknown interval');
+  await expect(feed).toBeHidden();
+  await expect(page.locator('#run-notice').getByRole('button', { name: 'Close inspection camera' })).toBeVisible();
+  await page.locator('#run-reset').click();
+  await expect(feed).toBeVisible();
+  await expect(page.locator('.flight-panel').getByRole('button', { name: 'Close inspection camera' })).toBeVisible();
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+});
+
+test('the lens sees the displayed openings without changing the measured wall', async ({ page }) => {
+  await page.addInitScript(keepRenderedPixels);
+  await page.goto('/?view=camera');
+  const inset = () => renderedFrame(page, '#camera-preview');
+  await page.locator('#fly-position').fill('22');
+  await page.locator('#fly-lens').selectOption('center');
+  const readings = await readouts(page);
+  expect((await inset()).opening).toBeCloseTo(0.5, 1);
+  await page.locator('#camera-preview').click();
+  expect((await renderedFrame(page)).opening).toBeCloseTo(0.5, 1);
+  await page.locator('#fly-return').click();
+  await page.locator('#fly-lens').selectOption('guided');
+  await page.locator('#fly-position').fill('10');
+  expect((await inset()).opening).toBeLessThan(0.9);
+  await page.locator('#fly-position').fill('22');
+  await page.locator('#fly-lens').selectOption('center');
+  await page.locator('[data-view=outside]').click();
+  const intact = await inset();
+  expect(intact.opening).toBe(0);
+  await page.locator('#peel').click();
+  expect((await inset()).opening).toBe(0);
+  await page.locator('[data-layer="0"]').click();
+  await page.locator('#isolate').click();
+  expect((await inset()).opening).toBeGreaterThan(0.05);
+  await page.locator('#restore').click();
+  expect((await inset()).opening).toBe(0);
+  await page.locator('#window').click();
+  const window = await inset();
+  expect(window.opening).toBeGreaterThan(0.1);
+  await page.locator('#ring').click();
+  const ring = await inset();
+  expect(ring.opening).toBeGreaterThan(0.1);
+  expect(ring.pixels).not.toEqual(window.pixels);
+  await page.locator('#explode').click();
+  await page.locator('#dx').fill('5');
+  expect((await inset()).pixels).toEqual(ring.pixels);
+  await page.locator('#camera-preview').click();
+  expect((await renderedFrame(page)).opening).toBeGreaterThan(0.1);
+  await page.locator('#fly-return').click();
+  await page.locator('#reassemble').click();
+  expect((await inset()).pixels).toEqual(intact.pixels);
+  expect(await readouts(page)).toEqual(readings);
+});
+
+test('dragging across names does not select text or disable layer picking', async ({ page }) => {
+  await openDesk(page);
+  await page.locator('#explode').click();
+  for (const selector of ['#annotations [data-pick] text', '#layer-name']) {
+    const labels = page.locator(selector);
+    const first = await labels.first().boundingBox(), last = await labels.last().boundingBox();
+    await page.mouse.move(first.x + 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(last.x + last.width - 2, last.y + last.height / 2, { steps: 6 });
+    expect(await page.evaluate(() => getSelection().toString())).toBe('');
+    await page.mouse.up();
+  }
+  await page.locator('#annotations [data-pick="2"]').click();
+  await expect(page.locator('#layer-name')).toHaveText('Circular muscle');
 });
 
 test('four local micrographs retain their printed scale through zoom, landmark focus and pan', async ({ page }) => {
   await openDesk(page);
   const sample = await readouts(page);
-  await page.locator('#microscopy').click();
+  const atlas = page.locator('.inspector').getByRole('button', { name: 'Microscopy' });
+  await expect(atlas).toBeInViewport({ ratio: 1 });
+  const teardown = await page.locator('.teardown').boundingBox();
+  expect((await atlas.boundingBox()).y).toBeGreaterThanOrEqual(teardown.y + teardown.height);
+  await expect(page.locator('.viewport #microscopy')).toHaveCount(0);
+  await atlas.press('Enter');
   await expect(page.locator('#micro-context')).toContainText('None is registered to Fold 03');
   const image = page.locator('#micro-image');
   for (const [i, [nm, pixels]] of [[200000, 317], [20000, 513], [5000, 313], [500, 456]].entries()) {
@@ -155,6 +334,7 @@ test('four local micrographs retain their printed scale through zoom, landmark f
   await stage.press('Home');
   await expect(page.locator('#micro-zoom')).toHaveText('1.0× view');
   await page.keyboard.press('Escape');
+  await expect(atlas).toBeFocused();
   expect(await readouts(page)).toEqual(sample);
 });
 
@@ -258,6 +438,8 @@ test('full screen resizes the model and returns to the same paused inspection', 
   const bounds = await page.evaluate(() => `0 0 ${innerWidth} ${innerHeight}`);
   await expect(overlay).toHaveAttribute('viewBox', bounds);
   await expect(page.locator('.inspector')).toBeHidden();
+  await expect(page.locator('.viewport #microscopy')).toHaveCount(0);
+  await expect(page.locator('#microscopy')).toBeHidden();
   await expect(page.locator('.timeline')).toBeHidden();
   await expect(page.locator('.badge')).toBeVisible();
   await expect(page.locator('#play')).toBeVisible();
@@ -266,6 +448,7 @@ test('full screen resizes the model and returns to the same paused inspection', 
   await expect(enter).toBeVisible();
   await expect.poll(() => overlay.innerHTML()).toBe(markers);
   await expect(page.locator('.inspector')).toBeVisible();
+  await expect(page.locator('.inspector #microscopy')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.controls #play')).toBeVisible();
   expect(await readouts(page)).toEqual(before);
 
@@ -281,14 +464,18 @@ test('full screen resizes the model and returns to the same paused inspection', 
 test.describe('phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 720 } });
 
-  test('a paused journey link can open microscopy in full screen and return to the same position', async ({ page }) => {
+  test('microscopy stays in the inspector and preserves the journey after exiting full screen', async ({ page }) => {
     await page.goto('/?view=fly-through');
     await page.context().setOffline(true);
     await expect(page.locator('#fly-position')).toHaveValue('0');
     await page.locator('#fullscreen').tap();
     await expect(page.locator('#flight')).toBeInViewport({ ratio: 1 });
+    const panel = await page.locator('.flight-panel').boundingBox();
+    expect(panel.y + panel.height).toBeLessThan((await page.locator('.camera').boundingBox()).y);
     await page.locator('#fly-forward').tap();
-    await page.locator('#microscopy').tap();
+    await expect(page.locator('#microscopy')).toBeHidden();
+    await page.getByRole('button', { name: 'Exit full screen' }).tap();
+    await page.locator('.inspector #microscopy').tap();
     const image = page.locator('#micro-image');
     await expect(image).toBeVisible();
     const field = await image.boundingBox();
@@ -373,6 +560,7 @@ test.describe('phone', () => {
     await page.locator('[data-view=lumen]').tap();
     await page.getByRole('button', { name: 'Full screen' }).tap();
     await expect(page.locator('#annotations')).toHaveAttribute('viewBox', '0 0 375 720');
+    await expect(page.locator('#microscopy')).toBeHidden();
     await page.setViewportSize({ width: 720, height: 375 });
     await expect(page.locator('#annotations')).toHaveAttribute('viewBox', '0 0 720 375');
     await expect(page.getByRole('button', { name: 'Exit full screen' })).toBeInViewport({ ratio: 1 });
@@ -458,12 +646,7 @@ test('the cutout outline starts off and is independent of labels, motion, cutout
 
 for (const shape of ['window', 'ring']) {
   test(`lift, turn and explode a ${shape}, then reassemble on the new frame`, async ({ page }) => {
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (type, options) {
-        return original.call(this, type, type === 'webgl2' ? { ...options, preserveDrawingBuffer: true } : options);
-      };
-    });
+    await page.addInitScript(keepRenderedPixels);
     await openDesk(page);
     await page.locator('#fold').selectOption('F04');
     await page.locator('#next-frame').press('Enter');

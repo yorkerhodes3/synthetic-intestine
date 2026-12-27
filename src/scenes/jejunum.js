@@ -50,6 +50,7 @@ export const scene = {
 
 export const replays = {
   combined: { name: 'Combined motion', radial: 0.20, axial: 0.05 },
+  wave: { name: 'Undulating wave', radial: 0.20, axial: 0.05 },
   narrowing: { name: 'Narrowing only', radial: 0.20, axial: 0 },
   shortening: { name: 'Shortening only', radial: 0, axial: 0.05 },
   camera: { name: 'Camera only', radial: 0, axial: 0 },

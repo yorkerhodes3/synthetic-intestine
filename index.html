@@ -56,38 +56,53 @@
           <p id="run-reason"></p>
           <button id="run-reset">Reset mechanics</button>
         </div>
-        <section id="flight" aria-label="Fly-through controls" hidden>
-          <div class="flight-info">
-            <span>Camera · <b id="fly-location"></b></span>
-            <span id="fly-distance"></span>
-            <span class="flight-note">Reference path · <span id="lining-note"></span></span>
-          </div>
-          <div class="flight-controls">
-            <button id="fly-back" class="icon" aria-label="Previous camera stop" title="Previous camera stop"><i data-lucide="skip-back"></i></button>
-            <button id="fly-play" class="icon" aria-label="Play fly-through" title="Play fly-through">
-              <i data-lucide="play"></i><i data-lucide="pause"></i>
-            </button>
-            <button id="fly-forward" class="icon" aria-label="Next camera stop" title="Next camera stop"><i data-lucide="skip-forward"></i></button>
-            <div class="flight-track">
-              <div id="fly-ticks" aria-hidden="true"></div>
-              <input type="range" min="0" step="0.1" value="0" id="fly-position" aria-label="Camera distance along the reference path">
-            </div>
-            <select id="fly-lens" aria-label="Camera path">
-              <option value="guided">Guided</option>
-              <option value="center">Centerline</option>
-              <option value="wall">Wall detail</option>
-            </select>
-          </div>
-        </section>
         <div class="scene-foot">
           <div class="scale">
             <span id="scale-bar"></span><span id="scale-label">10 mm</span>
             <span id="direction"><i data-lucide="arrow-right"></i><span>Distal</span></span>
           </div>
           <span class="gesture" id="gesture">Drag to rotate · Scroll to zoom</span>
+          <section id="flight" aria-label="Fly-through controls" hidden>
+            <button id="camera-preview" aria-label="Look through camera" aria-describedby="lining-note" title="Enlarge the live camera view">
+              <span id="lining-note">Live · Intact lining</span>
+              <span class="look-through">Look through <i data-lucide="maximize"></i></span>
+            </button>
+            <div class="flight-panel">
+              <div class="flight-info">
+                <span>Camera · <b id="fly-location"></b></span>
+                <span id="fly-distance"></span>
+              </div>
+              <div class="flight-controls">
+                <button id="fly-back" class="icon" aria-label="Previous camera stop" title="Previous camera stop"><i data-lucide="skip-back"></i></button>
+                <button id="fly-play" class="icon" aria-label="Play fly-through" title="Play fly-through">
+                  <i data-lucide="play"></i><i data-lucide="pause"></i>
+                </button>
+                <button id="fly-forward" class="icon" aria-label="Next camera stop" title="Next camera stop"><i data-lucide="skip-forward"></i></button>
+                <div class="flight-track">
+                  <div id="fly-ticks" aria-hidden="true"></div>
+                  <input type="range" min="0" step="0.1" value="0" id="fly-position" aria-label="Camera distance along the reference path">
+                </div>
+              </div>
+              <div class="flight-settings">
+                <select id="fly-lens" aria-label="Camera path">
+                  <option value="guided">Guided</option>
+                  <option value="center">Centerline</option>
+                  <option value="wall">Wall detail</option>
+                </select>
+                <select id="fly-speed" aria-label="Camera speed">
+                  <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+                </select>
+                <button id="fly-align" aria-label="Move camera to tracked fold" title="Move camera to tracked fold"><i data-lucide="locate-fixed"></i><span>To fold</span></button>
+              </div>
+              <div class="flight-actions">
+                <button id="fly-both">Play both</button>
+                <button id="fly-cone" aria-pressed="false" title="Show the projected field of view">View cone</button>
+                <button id="fly-return" hidden>Overview</button>
+              </div>
+            </div>
+          </section>
           <div class="segments explore" role="group" aria-label="Explore the lining">
             <button id="fly-through" aria-pressed="false" title="Fly through the lumen"><i data-lucide="route"></i><i data-lucide="x"></i><span>Fly-through</span></button>
-            <button id="microscopy" aria-label="Microscopy" data-dialog="microscope" title="Open the microscopy atlas"><i data-lucide="microscope"></i><span>Microscopy</span></button>
           </div>
           <div class="camera">
             <button class="icon" id="labels" aria-label="Show labels" aria-pressed="true" title="Toggle labels"><i data-lucide="tags"></i></button>
@@ -210,13 +225,17 @@
           <p class="note" id="inspect-note">Inspect a layer or lift out a section. Spacing is illustrative and does not alter the readings.</p>
           <p id="view-warning" role="alert" hidden></p>
         </section>
+        <button id="microscopy" class="link-button" aria-label="Microscopy" aria-describedby="atlas-type"
+          aria-haspopup="dialog" data-dialog="microscope" title="Open the rodent microscopy reference">
+          <i data-lucide="microscope"></i><span>Microscopy</span><small id="atlas-type">Rodent reference</small>
+        </button>
       </aside>
       <section class="timeline" aria-label="Motion replay">
         <div class="transport">
           <div class="controls">
             <button id="rewind" class="icon" aria-label="Rewind to reference" title="Rewind to reference"><i data-lucide="skip-back"></i></button>
             <button id="previous-frame" class="icon" aria-label="Previous frame" title="Previous frame"><i data-lucide="step-back"></i></button>
-            <button id="play" class="primary" aria-label="Play" title="Play or pause">
+            <button id="play" class="primary" aria-label="Play" title="Play or pause tissue motion">
               <i data-lucide="play"></i><i data-lucide="pause"></i>
             </button>
             <button id="next-frame" class="icon" aria-label="Next frame" title="Next frame"><i data-lucide="step-forward"></i></button>
@@ -340,7 +359,8 @@
       <section class="fact">
         <h3>Anatomical reference</h3>
         <p>Circular folds include the mucosa and submucosa. The main muscle coat does not run into the ridge. The thin muscularis mucosae belongs to the mucosa, not to the two main muscle layers.</p>
-        <p>The model and its fly-through surface are synthetic. The small projections illustrate villi, not measured anatomy. Microscopy opens separate, real rodent jejunum fields from the NTP atlas. They are not registered to the model, to a human, or to one another.</p>
+        <p>The villi on the mucosa are synthetic. The same projections follow the tissue across views, with finer detail up close. They do not add measured area, thickness or stiffness. Microscopy opens separate rodent jejunum fields from the NTP atlas, not a zoom into this fold.</p>
+        <p>The camera shows the lengthwise cut and openings left by lifted pieces. These are display cuts only. All measurements still use the intact wall. The marker and cone are projected through tissue; the cone does not establish visibility.</p>
         <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
       </section>
       <section class="fact scripted-note">
@@ -383,8 +403,9 @@
         <p>Switch Circular and Longitudinal on or off. Compare half full with dry. Loop restarts the initial conditions; it is not continuous flow. Use Layers &amp; teardown to inspect without changing the calculation. Choose 2× stiffness + load to test rejection, or Missing at 3 s to inspect a data gap. Reset restores the passive comparison. Choose Mechanics again to return to the illustration.</p>
       </section>
       <section class="fact"><h3>5. Explore the lining</h3>
-        <p>Fly-through follows the inside of the curved segment. Use the camera slider or jump between five fold stations. Guided alternates a forward view with close passes. Try Wall detail, drag to look around, or pinch to zoom. Exit tour restores your previous view.</p>
-        <p>The camera travels on its own clock, not a capsule trajectory. Playback speed applies to either clock; starting one pauses the other. With reduced motion, start the tour manually. Microscopy pauses both and opens four separate image fields. Select a numbered structure to find it.</p>
+        <p>Fly-through opens a live inspection camera. Drag its marker in Exterior or Lengthwise, scrub the camera rail, or use To fold. View cone shows the lens field. In Cross-section a dashed marker is a projection from outside the slice. Select the inset or Lumen to look through the camera. Overview returns to the desk; the X on the camera panel closes the camera without leaving full screen.</p>
+        <p>Choose Undulating wave on the bottom timeline, then Play both to watch a scripted contraction pass the camera. The camera and tissue have independent controls. The inset and enlarged lens show the same opening. For a whole-tube view, choose Exterior and reassemble any lifted section.</p>
+        <p>Below Teardown, Microscopy opens a rodent reference atlas and pauses both clocks. Compare a villus with the brush border of a single cell. The images do not supply model measurements.</p>
       </section>
       <section class="fact"><h3>Keyboard</h3>
         <p>Tab to a control. On the model, arrow keys rotate, + and − zoom, Home restores the camera. Space plays or pauses outside the controls. Arrows step each slider separately. Escape closes a panel.</p>

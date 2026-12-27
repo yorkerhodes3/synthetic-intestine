@@ -9,7 +9,7 @@ import { changeStage, intactView, lastFrame, replayFor, sectionAt } from './mode
 import { createMechanics } from './views/mechanics.js';
 import { createJourney } from './views/journey.js';
 import { createMicroscopy } from './views/microscopy.js';
-import { createViewport } from './views/viewport.js';
+import { cameraSection, createViewport } from './views/viewport.js';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('anatomy');
@@ -23,21 +23,22 @@ const state = {
   view: 'outside', fold: 'F03', motion: 'combined', frame: 30,
   playing: false, loop: true, labels: true, outlineVisible: false, focus: 0,
   zoom: 1, yaw: 0, pitch: 0, stage: intactView(), visible: layers.map(() => true),
-  travelMm: 0, lens: 'guided',
+  inspection: { active: false, playing: false, overview: 'outside', distance: 0, lens: 'guided', cone: false, zoom: 1, yaw: 0, pitch: 0 },
 };
 const setPressed = (element, on) => element.setAttribute('aria-pressed', String(on));
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const fixed = n => n.toFixed(1);
 const activeFold = () => scene.folds.find(f => f.id === state.fold);
-const activeView = () => state.view === 'journey' ? 'Fly-through'
-  : viewButtons.find(button => button.dataset.view === state.view).textContent;
+const activeView = () => viewButtons.find(button => button.dataset.view === state.view).textContent;
+const through = () => state.inspection.active && state.view === 'lumen';
+const cameraControls = () => through() ? state.inspection : state;
 const visibleLayers = () => layers.filter((_, i) => state.visible[i]);
 const mechanics = createMechanics(state, pause, () => { updateTrace(); redraw(); });
-const journey = createJourney(state, { pause, redraw, drawScene, restoreCamera, valid: () => mechanics.valid });
+const journey = createJourney(state, { pause, togglePlayback, schedule, redraw, drawScene, valid: () => mechanics.valid });
 const openMicroscope = createMicroscopy();
 const atFrame = () => mechanics.active ? mechanics.geometry() : replayFor(state.motion).samples[state.frame];
 const trace = () => replayFor(state.motion).traces.get(state.fold);
-let viewport, animation, transition, pixelsPerMm = 1, cameraRoll = 0;
+let viewport, animation, lastTick, fraction, transition, pixelsPerMm = 1, cameraRoll = 0;
 
 for (const [i, layer] of layers.entries()) {
   const row = document.createElement('div');
@@ -89,7 +90,7 @@ function drawScene(display = state) {
   const mm = 10 * pixelsPerMm <= maxBarPx ? 10 : 5 * pixelsPerMm <= maxBarPx ? 5 : 2;
   byId('scale-bar').hidden = scale.perspective;
   byId('scale-bar').style.width = `${pixelsPerMm * mm}px`;
-  byId('scale-label').textContent = scale.perspective ? 'Perspective view' : `${mm} mm${mechanics.active ? ' schematic' : ''}`;
+  byId('scale-label').textContent = scale.perspective ? scale.opening || 'Perspective view' : `${mm} mm${mechanics.active ? ' schematic' : ''}`;
   byId('direction').hidden = scale.perspective || state.view === 'cross';
   byId('direction').querySelector('svg').style.transform = `rotate(${scale.direction}rad)`;
 }
@@ -121,7 +122,8 @@ function renderFrame() {
     byId('span').textContent = `${fixed(reading.span)} mm`;
     description = `Outer circumference ${fixed(reading.circumference)} mm, axial span ${fixed(reading.span)} mm.`;
   }
-  byId('canvas-summary').textContent = `${activeView()}, ${activeFold().name} at ${instant}. ${description} ${byId('level-label').textContent}.`;
+  const camera = state.inspection.active ? (through() ? ' Looking through camera.' : ' Camera inset active.') : '';
+  byId('canvas-summary').textContent = `${activeView()}, ${activeFold().name} at ${instant}. ${description} ${byId('level-label').textContent}.${camera}`;
   drawScene();
 }
 
@@ -164,14 +166,13 @@ function inspector() {
   setPressed(byId('outline'), state.outlineVisible);
   byId('outline').querySelector('span').textContent = state.outlineVisible ? 'On' : 'Off';
   for (const button of viewButtons) setPressed(button, state.view === button.dataset.view);
-  const otherView = state.view !== 'outside' && stage.step;
   modelPanel.dataset.projection = state.view;
-  byId('scene-state').textContent = otherView ? 'Intact reference · teardown in Exterior'
-    : stage.step ? 'Illustrative spacing' : '';
-  byId('scene-state').hidden = !otherView && !stage.step;
+  byId('scene-state').textContent = state.view === 'outside' ? 'Illustrative spacing'
+    : state.view === 'cross' ? 'Reference slice · teardown in Exterior' : 'Display cut · measurements intact';
+  byId('scene-state').hidden = !stage.step;
   byId('turn-hint').textContent = touchScreen.matches ? 'Use Turn to rotate' : 'Shift-drag to turn';
   byId('gesture').textContent = touchScreen.matches ? 'Drag to rotate · Pinch to zoom'
-    : lift && !otherView ? 'Drag piece to move · Shift-drag to turn' : 'Drag to rotate · Scroll to zoom';
+    : lift && state.view === 'outside' ? 'Drag piece to move · Shift-drag to turn' : 'Drag to rotate · Scroll to zoom';
 }
 
 function redraw() {
@@ -179,44 +180,63 @@ function redraw() {
   renderFrame();
 }
 
-function pause() {
-  journey.stop();
+function pauseTissue() {
   state.playing = false;
-  cancelAnimationFrame(animation);
   byId('play').setAttribute('aria-label', 'Play');
+  journey.playbackLabels();
 }
 
-function togglePlayback() {
-  if (state.playing) return pause();
-  if (!viewport || !mechanics.valid) return;
+function pause() {
+  pauseTissue();
   journey.stop();
-  state.playing = true;
-  if (state.frame === lastFrame) state.frame = 0;
-  byId('play').setAttribute('aria-label', 'Pause');
-  let start = performance.now();
-  let fraction = state.frame;
-  function tick(now) {
-    fraction += Math.max(0, now - start) / 1000 * scene.fps * Number(byId('speed').value);
-    start = now;
+  cancelAnimationFrame(animation);
+  animation = null;
+}
+
+// Independent cursors, one draw: both cameras must see the very same tissue sample.
+function tick(now) {
+  // Hold both cursors while changing calculated inputs. A failed solve stops both.
+  const seconds = Math.max(0, now - lastTick) / 1000;
+  lastTick = now;
+  const moving = state.inspection.playing && !mechanics.loading;
+  const previous = state.frame;
+  if (moving) journey.advance(Math.min(seconds, 0.1));
+  if (state.playing && !mechanics.loading) {
+    fraction += seconds * scene.fps * Number(byId('speed').value);
     if (fraction >= lastFrame) {
       if (state.loop) fraction %= lastFrame;
       else {
         fraction = lastFrame;
-        pause();
+        pauseTissue();
       }
     }
-    if (state.frame !== Math.floor(fraction)) {
-      state.frame = Math.floor(fraction);
-      renderFrame();
-    }
-    if (state.playing) animation = requestAnimationFrame(tick);
+    state.frame = Math.floor(fraction);
   }
-  renderFrame();
+  if (previous !== state.frame) renderFrame();
+  else if (moving) drawScene();
+  animation = state.playing || state.inspection.playing ? requestAnimationFrame(tick) : null;
+}
+
+function schedule() {
+  if (animation != null) return;
+  lastTick = performance.now();
   animation = requestAnimationFrame(tick);
 }
 
+function togglePlayback() {
+  if (state.playing) return pauseTissue();
+  if (!viewport || !mechanics.valid) return;
+  state.playing = true;
+  if (state.frame === lastFrame) state.frame = 0;
+  byId('play').setAttribute('aria-label', 'Pause');
+  journey.playbackLabels();
+  fraction = state.frame;
+  renderFrame();
+  schedule();
+}
+
 function seek(frame) {
-  pause();
+  pauseTissue();
   state.frame = clamp(frame, 0, lastFrame);
   renderFrame();
 }
@@ -230,13 +250,13 @@ byId('previous-frame').onclick = () => seek(state.frame - 1);
 byId('next-frame').onclick = () => seek(state.frame + 1);
 byId('time').oninput = e => seek(e.target.valueAsNumber);
 byId('motion').onchange = e => {
-  pause();
+  if (!state.inspection.active) pauseTissue();
   state.motion = e.target.value;
   updateTrace();
   renderFrame();
 };
 function track(id) {
-  pause();
+  if (!state.inspection.active) pauseTissue();
   try {
     sectionAt(id, state.stage.shape);
   } catch (error) {
@@ -260,7 +280,7 @@ function expandModel(expanded) {
   fullScreen.title = expanded && !document.fullscreenElement
     ? 'Browser full screen unavailable. Exit expanded window view (Esc)' : label;
 
-  // Keep the same playback control and evidence label inside the full-screen element.
+  // Keep playback and the evidence label available while the inspector is hidden.
   byId(expanded ? 'labels' : 'next-frame').before(byId('play'));
   if (expanded) document.querySelector('.views').before(badge);
   else document.querySelector('.mast nav').prepend(badge);
@@ -286,21 +306,22 @@ document.addEventListener('fullscreenchange', () => expandModel(document.fullscr
 document.addEventListener('keydown', e => {
   if (e.repeat || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape' && document.body.classList.contains('full-screen')) exitFullScreen();
-  else if (e.key === 'Escape' && state.view === 'journey') journey.exit();
+  else if (e.key === 'Escape' && through()) journey.returnToOverview();
+  else if (e.key === 'Escape' && state.inspection.active) journey.exit();
   if (e.code === 'Space' && (e.target === canvas || e.target === document.body)) {
     e.preventDefault();
-    if (state.view === 'journey') journey.toggle();
+    if (through()) journey.toggle();
     else togglePlayback();
   }
 });
 
-function restoreCamera() {
-  Object.assign(state, { zoom: 1, yaw: 0, pitch: 0 });
+function restoreCamera(target = cameraControls()) {
+  Object.assign(target, { zoom: 1, yaw: 0, pitch: 0 });
 }
 function changeView(name) {
-  journey.stop();
+  if (state.inspection.active && name === 'lumen') return journey.lookThrough();
   state.view = name;
-  restoreCamera();
+  restoreCamera(state);
   redraw();
 }
 for (const button of viewButtons) button.onclick = () => changeView(button.dataset.view);
@@ -346,7 +367,7 @@ function selectAnnotation(target) {
 byId('annotations').onclick = e => selectAnnotation(e.target);
 
 function inspect(path, step, shape, animate = true) {
-  pause();
+  if (!state.inspection.active) pauseTissue();
   const previous = state.stage;
   const next = changeStage(state.stage, path, step, shape);
   try {
@@ -355,7 +376,7 @@ function inspect(path, step, shape, animate = true) {
     showWarning(error.message);
     return;
   }
-  if (state.view !== 'outside') restoreCamera();
+  if (state.view !== 'outside') restoreCamera(state);
   state.view = 'outside';
   state.stage = next;
   if (path === 'peel') state.focus = step;
@@ -364,7 +385,8 @@ function inspect(path, step, shape, animate = true) {
   inspector();
   cancelAnimationFrame(transition);
   const switchPath = previous.step && next.step && (previous.path !== path || previous.shape !== next.shape);
-  if (!mechanics.valid || !animate || switchPath || previous.step === step || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!mechanics.valid || state.playing || state.inspection.playing || !animate || switchPath
+    || previous.step === step || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return renderFrame();
   }
   // Interpolate only the display; a time step or another command settles it immediately.
@@ -409,18 +431,17 @@ byId('reset-piece').onclick = () => {
   redraw();
 };
 
-function zoom(factor, start = state.zoom) {
-  journey.stop();
+function zoom(factor, start = cameraControls().zoom) {
   if (touchScreen.matches) byId('gesture').hidden = true;
-  state.zoom = clamp(start * factor, 0.65, 2.45);
+  cameraControls().zoom = clamp(start * factor, 0.65, 2.45);
   renderFrame();
 }
 function orbit(yaw, pitch) {
-  journey.stop();
   if (touchScreen.matches) byId('gesture').hidden = true;
-  const limit = state.view === 'cross' ? 0.83 : state.view === 'lumen' ? 0.98 : Math.PI;
-  state.yaw = limit === Math.PI ? yaw : clamp(yaw, -limit, limit);
-  state.pitch = clamp(pitch, -0.95, 0.95);
+  const controls = cameraControls();
+  const limit = state.view === 'cross' ? 0.83 : state.view === 'lumen' && !through() ? 0.98 : Math.PI;
+  controls.yaw = limit === Math.PI ? yaw : clamp(yaw, -limit, limit);
+  controls.pitch = clamp(pitch, -0.95, 0.95);
   renderFrame();
 }
 byId('zoom-in').onclick = () => zoom(1.18);
@@ -433,7 +454,7 @@ canvas.addEventListener('wheel', e => {
   zoom(Math.exp(-e.deltaY * 0.001));
 }, { passive: false });
 canvas.onkeydown = e => {
-  const { yaw, pitch } = state;
+  const { yaw, pitch } = cameraControls();
   const action = {
     ArrowRight: () => orbit(yaw - 0.13, pitch), ArrowLeft: () => orbit(yaw + 0.13, pitch),
     ArrowUp: () => orbit(yaw, pitch + 0.1), ArrowDown: () => orbit(yaw, pitch - 0.1),
@@ -451,27 +472,29 @@ function fingerDistance() {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 }
 byId('scene').onpointerdown = e => {
-  if (e.button || !viewport) return;
-  journey.stop();
+  if (e.button || !viewport || !mechanics.valid) return;
+  const marker = Boolean(e.target.closest('[data-camera]'));
   const touch = e.pointerType === 'touch';
-  if (!touch && (!e.isPrimary || e.target !== canvas || fingers.size)) return;
+  if (!touch && (!e.isPrimary || (!marker && e.target !== canvas) || fingers.size)) return;
+  if (marker) journey.stop();
   // Capture on the stable canvas even when a finger starts on a redrawn SVG label.
   canvas.setPointerCapture(e.pointerId);
   if (touch) {
     fingers.set(e.pointerId, e);
     if (fingers.size > 1) {
       drag = null;
-      pinch = fingers.size === 2 ? { distance: fingerDistance(), zoom: state.zoom } : null;
+      pinch = fingers.size === 2 ? { distance: fingerDistance(), zoom: cameraControls().zoom } : null;
       return;
     }
   }
   drag = {
-    id: e.pointerId, x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch,
+    id: e.pointerId, x: e.clientX, y: e.clientY, yaw: cameraControls().yaw, pitch: cameraControls().pitch, marker,
     piece: { ...state.stage }, turn: e.shiftKey, moved: false,
     target: e.target, hit: e.target === canvas ? viewport.pick(e) : null,
   };
 };
 canvas.onpointermove = e => {
+  if (!viewport || !mechanics.valid) return;
   if (fingers.has(e.pointerId)) {
     fingers.set(e.pointerId, e);
     if (pinch) {
@@ -485,7 +508,9 @@ canvas.onpointermove = e => {
   const x = e.clientX - drag.x, y = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(x, y) < 3) return;
   drag.moved = true;
-  if (drag.hit?.lifted) {
+  if (drag.marker) {
+    journey.seek(viewport.distanceAt(e, atFrame(), state.inspection));
+  } else if (drag.hit?.lifted) {
     if (drag.turn) state.stage.turn = clamp(drag.piece.turn + Math.round(x), -180, 180);
     else {
       state.stage.dx = clamp(drag.piece.dx + Math.round(x / pixelsPerMm), -18, 18);
@@ -518,8 +543,11 @@ function observation() {
     `${fold} · frame ${frame}/${lastFrame} · ${atFrame().time.toFixed(2)} s`,
     `View: ${activeView()} · labels ${state.labels ? 'on' : 'off'} · cutout outline ${state.outlineVisible ? 'on' : 'off'}`,
     `Zoom ${zoom.toFixed(3)} · camera offsets (rad) ${yaw.toFixed(3)}, ${pitch.toFixed(3)}`,
-    ...(state.view === 'journey' ? [
-      `Camera path: ${state.lens} · ${state.travelMm.toFixed(1)} mm from the route start on the reference axis`,
+    ...(state.inspection.active ? [
+      `Camera path: ${state.inspection.lens} · ${state.inspection.distance.toFixed(1)} mm from the route start on the reference axis`,
+      `Camera surface: ${cameraSection(state).opening || 'Uncut tube'} · display only; measurements use intact geometry.`,
+      `Inspection: ${through() ? 'look through' : 'inset'} · view cone ${state.inspection.cone ? 'on' : 'off'} · speed ${byId('fly-speed').value}×`,
+      `Lens zoom ${state.inspection.zoom.toFixed(3)} · offsets (rad) ${state.inspection.yaw.toFixed(3)}, ${state.inspection.pitch.toFixed(3)}`,
       'Synthetic fly-through, not capsule motion. Measurements belong to the selected fold, not the camera.',
     ] : []),
     `Layers: ${visibleLayers().map(l => l.name).join(', ')}`,
@@ -570,6 +598,7 @@ function unavailable(reason) {
   cancelAnimationFrame(transition);
   byId('scene').setAttribute('aria-busy', 'false');
   viewport = null;
+  byId('flight').hidden = true;
   byId('mechanics').disabled = true;
   byId('run-notice').hidden = true;
   byId('scene-state').hidden = true;
@@ -592,7 +621,7 @@ try {
   byId('fold').value = state.fold;
   byId('input-note').textContent = `Reference length ${scene.length} mm, nominal outer radius ${scene.radius} mm, fold spacing ${scene.foldPitch} mm. ${scene.provenance.geometry} ${scene.provenance.contents}`;
   byId('motion-note').textContent = `${scene.provenance.motion} ${scene.provenance.landmarks}`;
-  viewport = createViewport(canvas, byId('annotations'));
+  viewport = createViewport(canvas, byId('annotations'), byId('camera-preview'));
   viewport.resize();
   updateTrace();
   redraw();
@@ -608,6 +637,12 @@ try {
 
 const requestedView = new URLSearchParams(location.search).get('view');
 if (requestedView === 'microscopy') byId('microscopy').click();
-else if (viewport && requestedView === 'fly-through') journey.enter(false);
+else if (viewport && requestedView === 'fly-through') journey.enter(false, true);
+else if (viewport && requestedView === 'camera') {
+  byId('motion').value = state.motion = 'wave';
+  updateTrace();
+  changeView('long');
+  journey.enter(false);
+}
 else if (viewport && requestedView === 'mechanics') byId('mechanics').click();
 else if (viewport && requestedView) showWarning('Unknown opening view. Choose a view on the desk.');

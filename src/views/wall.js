@@ -39,6 +39,7 @@ function wallLayer(material, layer, { cut, view, peeled, lifted, piece, visible 
   const grid = new SurfaceGrid();
   const { left, right, arc } = cut;
   const hinge = [];
+  const lining = layer === layers.length - 1 ? { bands: [], slice: view === 'cross' ? cut.i : null } : null;
   const start = view === 'long' ? sectors / 2 + 5 : 0;
   const end = view === 'long' ? sectors + 5 : sectors;
   const outer = piece || !visible[layer - 1] || (peeled && layer === peeled);
@@ -68,6 +69,11 @@ function wallLayer(material, layer, { cut, view, peeled, lifted, piece, visible 
   function band(i0, i1, j0, j1) {
     if (outer) face(i0, i1, j0, j1, layer);
     if (inner) face(i0, i1, j0, j1, layer + 1);
+    if (lining) lining.bands.push({ i0, i1, j0, j1 });
+    if (j1 - j0 < sectors) {
+      side(j0, i0, i1);
+      side(j1, i0, i1);
+    }
   }
   function rim(i, j0, j1) {
     grid.grid(j1 - j0, 1, (u, v) => add(i, j0 + u, layer + v, true));
@@ -82,33 +88,27 @@ function wallLayer(material, layer, { cut, view, peeled, lifted, piece, visible 
     band(left, right, 0, arc);
     rim(left, 0, arc);
     rim(right, 0, arc);
-    if (arc !== sectors) {
-      side(0, left, right);
-      side(arc, left, right);
-    }
   } else {
     rim(0, start, end);
     rim(lastStation, start, end);
     if (lifted || layer < peeled) {
-      band(0, left, 0, sectors);
-      band(right, lastStation, 0, sectors);
-      rim(left, 0, arc);
-      rim(right, 0, arc);
-      if (arc !== sectors) {
-        band(left, right, arc, sectors);
-        side(0, left, right);
-        side(arc, left, right);
-      }
+      // The lengthwise half wraps past sector zero. Only that wrapped end
+      // overlaps the window; the ring removes the entire visible arc.
+      const gapStart = view === 'long' && arc !== sectors ? sectors : start;
+      const gapEnd = Math.min(end, gapStart + arc);
+      band(0, left, start, end);
+      band(right, lastStation, start, end);
+      rim(left, gapStart, gapEnd);
+      rim(right, gapStart, gapEnd);
+      if (gapStart > start) band(left, right, start, gapStart);
+      if (gapEnd < end) band(left, right, gapEnd, end);
     } else {
       band(0, lastStation, start, end);
-      if (view === 'long') {
-        side(start, 0, lastStation);
-        side(end, 0, lastStation);
-      }
     }
   }
   const mesh = grid.finish(material, layer, piece && lifted);
   mesh.userData.piece = Boolean(piece);
+  if (lining) mesh.userData.lining = lining;
   if (hinge.length) mesh.userData.hinge = new Float32Array(hinge);
   return mesh;
 }
@@ -167,14 +167,16 @@ function fluid(material, view, cut) {
 
 export function wallMeshes(materials, fold, view, stage, visible, showFluidCue = true) {
   const cut = sectionAt(fold, stage.shape);
-  const lifted = view === 'outside' && stage.path === 'lift';
-  const peeled = view === 'outside' && stage.path === 'peel' ? Math.ceil(stage.step) : 0;
+  const lifted = view !== 'cross' && stage.path === 'lift';
+  const peeled = view !== 'cross' && stage.path === 'peel' ? Math.ceil(stage.step) : 0;
   const parts = [];
   layers.forEach((_, layer) => {
     if (!visible[layer]) return;
     const options = { cut, lifted, peeled, visible, view };
     parts.push(wallLayer(materials[layer], layer, options));
-    if (lifted || layer < peeled) parts.push(wallLayer(materials[layer], layer, { ...options, piece: true }));
+    if (view === 'outside' && (lifted || layer < peeled)) {
+      parts.push(wallLayer(materials[layer], layer, { ...options, piece: true }));
+    }
   });
   if (showFluidCue && visible.every(Boolean) && !(lifted && stage.shape === 'ring')) {
     parts.push(fluid(materials[layers.length], view, cut));

@@ -2,12 +2,24 @@ import * as THREE from 'three';
 import { layers, scene } from '../scenes/jejunum.js';
 import { angle, lastStation, radiusAt, sectionAt, sectors, station, surface } from '../model/teaching.js';
 import { deform, wallMeshes } from './wall.js';
-import { journeyPose } from '../model/journey.js';
+import { journeyPose, route } from '../model/journey.js';
 import { makeMaterials, makeVilli } from './tissues.js';
 
 const vec = (p) => new THREE.Vector3(...p);
 const { clamp } = THREE.MathUtils;
 const up = new THREE.Vector3(0, 1, 0);
+
+export function cameraSection({ view, inspection, stage, visible }) {
+  const source = view === 'lumen' && inspection.active ? inspection.overview : view;
+  const lengthwise = source === 'long';
+  let opening = lengthwise ? 'Lengthwise cut' : '';
+  const uncovered = stage.path === 'peel' && !visible.slice(Math.ceil(stage.step)).some(Boolean);
+  if (stage.path === 'lift' || uncovered) {
+    const gap = stage.shape === 'ring' ? 'Ring gap' : 'Window open';
+    opening = lengthwise ? `Lengthwise + ${stage.shape}` : gap;
+  }
+  return { view: lengthwise ? 'long' : 'lumen', opening };
+}
 
 function tag(x, y, label, pick) {
   const width = label.length * 6.6 + 23;
@@ -45,7 +57,7 @@ function cutoutOutline(cut, at) {
   return `<path class="cutout-outline" d="${d}"/>`;
 }
 
-export function createViewport(canvas, overlay) {
+export function createViewport(canvas, overlay, preview) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
   if (!gl) throw new Error('WebGL 2 is unavailable. Use a desktop browser with graphics acceleration enabled.');
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
@@ -55,6 +67,8 @@ export function createViewport(canvas, overlay) {
   const inside = new THREE.PerspectiveCamera(76, 1, 0.1, 130);
   const materials = makeMaterials();
   const wall = new THREE.Group();
+  const lensWall = new THREE.Group();
+  const villi = makeVilli();
   const key = new THREE.DirectionalLight(0xfff6f0, 2.1);
   const back = new THREE.DirectionalLight(0xffe6d5, 1.95);
   const fill = new THREE.DirectionalLight(0xe0f5ff, 0.87);
@@ -62,15 +76,13 @@ export function createViewport(canvas, overlay) {
   key.position.set(-4, 7, 3.5);
   back.position.set(2, 3, -4);
   fill.position.set(1, -1, 3);
-  world.add(wall, new THREE.HemisphereLight(0xfff9ed, 0xffe7de, 1.5), key, back, fill, internal);
+  world.add(wall, lensWall, new THREE.HemisphereLight(0xfff9ed, 0xffe7de, 1.5), key, back, fill, internal);
   const innerFog = new THREE.Fog(0x501921, 7, 41);
   const tourFog = new THREE.Fog(0x36111c, 5, 32);
-  let villi;
   const mouse = new THREE.Vector2();
   const raycaster = new THREE.Raycaster();
   let camera = flat, width = 0, height = 0, pixelsPerMm = 1;
   let roll = 0, narrow, short, portrait;
-  let lastMeshKey, lastSample;
   const axisRight = new THREE.Vector3(), axisUp = new THREE.Vector3();
 
   function resize() {
@@ -86,7 +98,40 @@ export function createViewport(canvas, overlay) {
     }
   }
 
-  function setCamera(state, sample, cut) {
+  function previewBounds() {
+    const box = preview.getBoundingClientRect(), origin = canvas.getBoundingClientRect();
+    return {
+      x: Math.round(box.left - origin.left), y: Math.round(box.top - origin.top),
+      width: Math.round(box.width), height: Math.round(box.height),
+    };
+  }
+
+  function setLens(sample, inspection, aspect, section) {
+    const pose = journeyPose(sample, inspection.distance, inspection.lens);
+    // The lengthwise cut keeps z <= 0. Aim automated passes at the remaining
+    // half instead of empty space; manual yaw and pitch still apply afterward.
+    const direction = vec(pose.direction);
+    if (section.view === 'long') direction.z = -Math.abs(direction.z);
+    inside.up.fromArray(pose.up);
+    inside.position.fromArray(pose.eye);
+    inside.lookAt(direction.add(inside.position));
+    inside.rotateY(-inspection.yaw);
+    inside.rotateX(inspection.pitch);
+    inside.aspect = aspect;
+    inside.fov = clamp((88 - 12 * pose.approach) / inspection.zoom, 34, 112);
+    inside.updateProjectionMatrix();
+    inside.updateMatrixWorld();
+    return pose;
+  }
+
+  function illuminateLens(pose) {
+    internal.position.copy(inside.position);
+    internal.intensity = 17 - 13 * pose.approach;
+    world.fog = tourFog;
+    world.background = tourFog.color;
+  }
+
+  function setCamera(state, sample, cut, pose, plotWidth, dockHeight) {
     const { view, stage, zoom, yaw, pitch } = state;
     const lifted = stage.path === 'lift' && view === 'outside';
     const peeled = stage.path === 'peel' && view === 'outside';
@@ -101,29 +146,9 @@ export function createViewport(canvas, overlay) {
     world.background = null;
     camera = flat;
     camera.up.copy(up);
-    if (villi) villi.group.visible = false;
-    if (view === 'journey') {
-      const pose = journeyPose(sample, state.travelMm, state.lens);
+    if (view === 'lumen' && pose) {
       camera = inside;
-      camera.up.fromArray(pose.up);
-      camera.position.fromArray(pose.eye);
-      camera.lookAt(target.fromArray(pose.direction).add(camera.position));
-      camera.rotateY(-yaw);
-      camera.rotateX(pitch);
-      camera.aspect = width / height;
-      camera.fov = clamp((88 - 12 * pose.approach) / zoom, 34, 112);
-      internal.position.copy(camera.position);
-      internal.intensity = 17 - 13 * pose.approach;
-      world.fog = tourFog;
-      world.background = tourFog.color;
-      if (state.visible.at(-1)) {
-        if (!villi) {
-          villi = makeVilli();
-          world.add(villi.group);
-        }
-        villi.group.visible = true;
-        villi.update(sample, pose.station);
-      }
+      illuminateLens(pose);
     } else if (view === 'lumen') {
       camera = inside;
       camera.up.copy(up);
@@ -178,11 +203,11 @@ export function createViewport(canvas, overlay) {
         }
       }
       const head = narrow ? 126 : short ? 62 : 81;
-      const foot = width < 480 ? 118 : narrow && view === 'outside' && !stage.step ? 86 : 66;
-      pixelsPerMm = zoom * Math.min((width - (narrow ? 26 : 70)) / wide, (height - head - foot) / high);
+      const foot = dockHeight || (width < 480 ? 118 : narrow && view === 'outside' && !stage.step ? 86 : 66);
+      pixelsPerMm = zoom * Math.min((plotWidth - (narrow || pose ? 26 : 70)) / wide, Math.max(60, height - head - foot) / high);
       const center = offset + (head - foot) / 2 / pixelsPerMm;
-      flat.left = -width / 2 / pixelsPerMm;
-      flat.right = -flat.left;
+      flat.left = -plotWidth / 2 / pixelsPerMm;
+      flat.right = flat.left + width / pixelsPerMm;
       flat.top = center + height / 2 / pixelsPerMm;
       flat.bottom = center - height / 2 / pixelsPerMm;
     }
@@ -210,9 +235,9 @@ export function createViewport(canvas, overlay) {
     mesh.position.addScaledVector(axisUp, (vertical + stage.dy) * amount);
   }
 
-  function overlayFor(state, sample, cut) {
+  function overlayFor(state, sample, cut, width, dockHeight) {
     const { view, stage } = state;
-    if (view === 'journey') return '';
+    if (view === 'lumen' && state.inspection.active) return '';
     const at = (i, theta, offset = 0, boundary = 0) => project(vec(surface(sample, i, theta, boundary, offset)));
     const cutaway = stage.step > 0 && view === 'outside';
     let svg = cutaway && state.outlineVisible ? cutoutOutline(cut, at) : '';
@@ -220,7 +245,7 @@ export function createViewport(canvas, overlay) {
     const limits = (v, min, max) => clamp(v, min, Math.max(min, max));
     const tagX = x => limits(x, 80, width - 80);
     const firstTag = narrow ? 132 : short ? 74 : width < 750 ? 84 : 102;
-    const lastTag = height - (width < 480 ? 132 : cutaway ? 104 : 82);
+    const lastTag = height - (dockHeight ? dockHeight + 15 : width < 480 ? 132 : cutaway ? 104 : 82);
     const tagY = y => limits(y, firstTag, lastTag);
     const fold = scene.folds.find(f => f.id === state.fold);
     if (view === 'lumen') {
@@ -300,33 +325,126 @@ export function createViewport(canvas, overlay) {
     return svg;
   }
 
+  function cameraGuide(state, pose, cut, opening) {
+    const [x, y] = project(inside.position);
+    const depth = 7;
+    const pointAt = (u, v) => project(new THREE.Vector3(u, v, -depth).applyMatrix4(inside.matrixWorld));
+    const [aimX, aimY] = pointAt(0, 0);
+    const rotation = Math.atan2(aimY - y, aimX - x) * 180 / Math.PI;
+    let svg = '';
+    if (state.inspection.cone) {
+      const h = depth * Math.tan(THREE.MathUtils.degToRad(inside.fov) / 2), w = h * inside.aspect;
+      const corners = [pointAt(-w, h), pointAt(w, h), pointAt(w, -h), pointAt(-w, -h)];
+      svg = '<g class="camera-cone">' + corners.map((p, i) =>
+        `<path d="M${x},${y} L${p} L${corners[(i + 1) % 4]} Z"/>`).join('') + '</g>';
+    }
+    const offset = (pose.station - cut.i) * scene.step;
+    const cross = state.view === 'cross', projected = cross && Math.abs(offset) >= 0.05;
+    const title = projected ? `${Math.abs(offset).toFixed(1)} mm ${offset < 0 ? 'proximal' : 'distal'} to slice`
+      : cross ? 'Camera at slice' : 'Drag the camera along the lumen';
+    svg += `<g class="camera-marker${projected ? ' projected' : ''}" ${cross ? '' : 'data-camera=""'}
+      transform="translate(${x} ${y})"><title>${title}</title>
+      <circle r="17" fill="transparent"/>
+      <g transform="rotate(${rotation})">
+        <path d="M7 -6 L19 0 L7 6 Z" fill="#083735" stroke="white" stroke-width="1.6"/>
+        <circle class="lens" r="10"/><circle r="4.5" fill="#a3f5e5" stroke="#082e30"/>
+      </g></g>`;
+    const note = preview.querySelector('#lining-note');
+    const lining = state.visible.at(-1) ? opening || 'Intact lining' : 'Mucosa hidden';
+    const caption = cross ? title : `Live · ${lining}`;
+    if (note.textContent !== caption) note.textContent = caption;
+    return svg;
+  }
+
+  function distanceAt(event, sample, inspection) {
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    let closest = Infinity, distance = inspection.distance;
+    for (let n = 0; n <= route.length * 10; n++) {
+      const eye = journeyPose(sample, n / 10, inspection.lens).eye;
+      const [u, v] = project(vec(eye));
+      const squared = (x - u) ** 2 + (y - v) ** 2;
+      if (squared < closest) {
+        closest = squared;
+        distance = n / 10;
+      }
+    }
+    return distance;
+  }
+
+  function prepare(group, state, sample, cut, cameraStation, inset = false) {
+    const { view, fold, stage, visible } = state;
+    const meshKey = [view, fold, stage.path, stage.shape, stage.path === 'peel' && Math.ceil(stage.step), sample.calculated, ...visible].join(':');
+    if (group.userData.key !== meshKey) {
+      const parts = wallMeshes(materials, fold, view, stage, visible, !sample.calculated);
+      for (const mesh of group.children) {
+        for (const instances of mesh.children) instances.dispose();
+        mesh.geometry.dispose();
+      }
+      group.clear();
+      for (const mesh of parts) {
+        if (mesh.userData.lining) villi.attach(mesh);
+        group.add(mesh);
+      }
+      group.userData = { key: meshKey };
+    }
+    for (const mesh of group.children) {
+      if (group.userData.sample !== sample || mesh.userData.hinge) deform(mesh, sample, stage.step);
+      if (mesh.userData.lifted) posePiece(mesh, sample, cut, stage);
+      if (mesh.userData.lining) villi.update(mesh, sample, pixelsPerMm, cameraStation, inset);
+    }
+    group.userData.sample = sample;
+  }
+
   function draw(state, sample) {
     if (!width || !height) return;
-    const { view, fold, stage, visible, focus } = state;
+    const { view, fold, stage, focus, inspection } = state;
     const cut = sectionAt(fold, stage.shape);
-    const meshKey = [view, fold, stage.path, stage.shape, stage.path === 'peel' && Math.ceil(stage.step), sample.calculated, ...visible].join(':');
-    if (lastMeshKey !== meshKey) {
-      const parts = wallMeshes(materials, fold, view, stage, visible, !sample.calculated);
-      for (const mesh of wall.children) mesh.geometry.dispose();
-      wall.clear();
-      wall.add(...parts);
-      lastMeshKey = meshKey;
-      lastSample = null;
-    }
-    setCamera(state, sample, cut);
+    const lens = cameraSection(state);
+    const inset = inspection.active && view !== 'lumen' ? previewBounds() : null;
+    const beside = inset && inset.x > width * 0.4;
+    const plotWidth = beside ? inset.x - 8 : width;
+    const dockHeight = inset && !beside ? height - inset.y + 8 : 0;
+    // The preview is a second viewport on this canvas. Keep overview leaders
+    // and the projected camera guide out of its image, even at maximum zoom.
+    overlay.style.clipPath = inset ? `inset(0 ${width - plotWidth}px ${dockHeight}px 0)` : '';
+    const pose = inspection.active ? setLens(sample, inspection, inset ? inset.width / inset.height : width / height, lens) : null;
+    setCamera(state, sample, cut, pose, plotWidth, dockHeight);
     materials.forEach((mat, i) => mat.emissive.setHex(i !== focus ? 0 : (stage.step || view === 'cross') ? 0x452a15 : 0x1e1007));
-    for (const mesh of wall.children) {
-      if (lastSample !== sample || mesh.userData.hinge) deform(mesh, sample, stage.step);
-      if (mesh.userData.lifted) posePiece(mesh, sample, cut, stage);
-    }
-    lastSample = sample;
+    const through = view === 'lumen';
+    if (through && lens.opening) world.background = null;
+    const geometry = through ? { ...state, view: lens.view } : state;
+    prepare(wall, geometry, sample, cut, through ? pose?.station ?? cut.i - 20 : null);
+    wall.visible = true;
+    lensWall.visible = false;
     renderer.render(world, camera);
-    overlay.innerHTML = overlayFor(state, sample, cut);
+    if (inset) {
+      // Reuse the visible wall unless the overview is a single slice or
+      // includes display-only pieces that do not belong in the lens.
+      const separate = view === 'cross' || (view === 'outside' && stage.path !== 'intact');
+      wall.visible = !separate;
+      lensWall.visible = separate;
+      if (separate) prepare(lensWall, { ...state, view: lens.view }, sample, cut, pose.station, true);
+      else prepare(wall, state, sample, cut, pose.station, true);
+      illuminateLens(pose);
+      if (lens.opening) world.background = null;
+      const y = height - inset.y - inset.height;
+      renderer.setViewport(inset.x, y, inset.width, inset.height);
+      renderer.setScissor(inset.x, y, inset.width, inset.height);
+      renderer.setScissorTest(true);
+      renderer.render(world, inside);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+      wall.visible = true;
+      lensWall.visible = false;
+    }
+    overlay.innerHTML = overlayFor(state, sample, cut, plotWidth, dockHeight)
+      + (inset ? cameraGuide(state, pose, cut, lens.opening) : '');
     overlay.querySelector(`[data-pick="${focus}"]`)?.classList.add('highlight');
     const start = sample.rings[0], end = sample.rings[lastStation];
     const [x0, y0] = project(new THREE.Vector3(start.x, start.y, 0));
     const [x1, y1] = project(new THREE.Vector3(end.x, end.y, 0));
-    return { pixelsPerMm, width, roll, perspective: camera === inside, direction: Math.atan2(y1 - y0, x1 - x0) };
+    return { pixelsPerMm, width, roll, perspective: camera === inside, opening: lens.opening, direction: Math.atan2(y1 - y0, x1 - x0) };
   }
 
   function pick(event) {
@@ -335,5 +453,5 @@ export function createViewport(canvas, overlay) {
     raycaster.setFromCamera(mouse, camera);
     return raycaster.intersectObjects(wall.children, false)[0]?.object.userData;
   }
-  return { draw, pick, resize };
+  return { draw, pick, resize, distanceAt };
 }
