@@ -91,7 +91,7 @@ export function createViewport(canvas, overlay) {
     const target = new THREE.Vector3();
     let horizontal = yaw + sample.orbit;
     let vertical = pitch;
-    let high = 48, wide = 85, offset = 0;
+    let high = sample.calculated ? 53 : 48, wide = 85, offset = 0;
     roll = 0;
     internal.intensity = 0;
     world.fog = null;
@@ -276,9 +276,9 @@ export function createViewport(canvas, overlay) {
     if (!width || !height) return;
     const { view, fold, stage, visible, focus } = state;
     const cut = sectionAt(fold, stage.shape);
-    const meshKey = [view, fold, stage.path, stage.shape, stage.path === 'peel' && Math.ceil(stage.step), ...visible].join(':');
+    const meshKey = [view, fold, stage.path, stage.shape, stage.path === 'peel' && Math.ceil(stage.step), sample.calculated, ...visible].join(':');
     if (lastMeshKey !== meshKey) {
-      const parts = wallMeshes(materials, fold, view, stage, visible);
+      const parts = wallMeshes(materials, fold, view, stage, visible, !sample.calculated);
       for (const mesh of wall.children) mesh.geometry.dispose();
       wall.clear();
       wall.add(...parts);

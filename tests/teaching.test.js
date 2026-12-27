@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { measureSection } from '../review/fold-profile.js';
 import { checkScene, layers, scene } from '../src/scenes/jejunum.js';
 import { changeStage, intactView, lastFrame, radiusAt, replayFor, sectionAt, station } from '../src/model/teaching.js';
 import { deform, wallMeshes } from '../src/views/wall.js';
@@ -36,6 +37,20 @@ test('ridge adds depth inside the muscle boundary, not to the muscle coat', () =
   const crest = station(0), gap = station(2.5);
   assert.ok(thickness(crest, 3, 5) > thickness(gap, 3, 5) + 1);
   assert.ok(Math.abs(thickness(crest, 1, 3) - thickness(gap, 1, 3)) < 1e-9);
+});
+
+test('section relief uses the deepest point perpendicular to the crest line in either direction', () => {
+  const section = [[10, 4], [11, 7], [10, 9], [16, 12]];
+  assert.deepEqual(measureSection(section, 0.5), { spanMm: 5, reliefMm: 1.5, troughIndex: 2 });
+  assert.deepEqual(measureSection(section.toReversed(), 0.5), { spanMm: 5, reliefMm: 1.5, troughIndex: 1 });
+});
+
+test('an uncalibrated or ambiguous section cannot identify a trough', () => {
+  const a = [0, 0], b = [1, 1], c = [3, 0];
+  assert.throws(() => measureSection([a, b, c], undefined), /scale/);
+  assert.throws(() => measureSection([a, b, a], 1), /distinct/);
+  assert.throws(() => measureSection([a, [4, 1], c], 1), /between/);
+  assert.throws(() => measureSection([a, b, [2, 1], c], 1), /unique/);
 });
 
 test('each peel moves the free edge without moving the seam', () => {

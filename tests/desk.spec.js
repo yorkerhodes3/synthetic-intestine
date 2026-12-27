@@ -76,6 +76,89 @@ test('the static release works offline, with labeled assumptions and a common cl
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
 });
 
+test('mechanics shares one sample across the comparison, model, traces and teardown', async ({ page }) => {
+  await openDesk(page);
+  await page.locator('#time').fill('60');
+  await page.locator('#mechanics').click();
+  const table = page.locator('#response-table');
+  const row = text => table.getByRole('row').filter({ hasText: text }).locator('td');
+  await expect(row('Hoop stretch')).toHaveText(['1.1111', '1.0526']);
+  await expect(row('Pressure')).toHaveText(['100.0', '100.0']);
+  await expect(page.locator('.strength')).toBeInViewport({ ratio: 1 });
+  const before = await page.locator('#annotations').innerHTML();
+  await page.locator('#comparison-run').click();
+  expect(await page.locator('#annotations').innerHTML()).not.toBe(before);
+  await expect(page.locator('#instant')).toHaveText('3.00 s');
+  await page.locator('#circular').click();
+  await page.locator('#longitudinal').click();
+  await expect(row('Axial stretch')).toHaveText(['0.9000', '0.9000']);
+  await expect(row('Axial tension')).toHaveText(['0.500', '0.500']);
+  await expect(page.locator('#circular-value')).toHaveText('2.50 N/m');
+  await expect(page.locator('#longitudinal-value')).toHaveText('1.50 N/m');
+  await page.locator('#metric').selectOption('Pressure');
+  await expect(page.locator('#baseline-value')).toHaveText('139.1 Pa');
+  await expect(page.locator('#comparison-value')).toHaveText('127.6 Pa');
+  await expect(page.locator('#time')).toHaveAttribute('aria-valuetext', /Showing stiffer/);
+  await page.locator('#layers-tab').click();
+  await page.locator('#ring').click();
+  await page.locator('#explode').click();
+  await expect(page.locator('#turn')).toBeInViewport({ ratio: 1 });
+  await page.locator('#next-frame').click();
+  const values = page.locator('#calculated-readings output');
+  const lifted = await values.allTextContents();
+  await page.locator('#reassemble').click();
+  await page.locator('[data-view=long]').click();
+  await page.locator('#results-tab').click();
+  await expect(values).toHaveText(lifted);
+  await expect(page.locator('#instant')).toHaveText('3.05 s');
+  await page.getByRole('button', { name: 'View observation' }).click();
+  const observation = await page.locator('#record-text').inputValue();
+  expect(observation).toContain('Showing stiffer');
+  expect(observation).toContain('One change: hoop stiffness 10 to 20 N/m');
+  expect(observation).toContain('Unknown: layer strength');
+  expect(observation).not.toContain('Scripted illustration');
+  await page.keyboard.press('Escape');
+  await page.locator('#mechanics').click();
+  await expect(page.locator('#mode-label')).toHaveText('Scripted illustration');
+  await expect(page.locator('#motion')).toHaveValue('combined');
+  await expect(page.locator('#circumference')).toHaveText('73.3 mm');
+});
+
+test('mechanics rejects extra inputs and separates dry, missing and recoverable samples', async ({ page }) => {
+  await openDesk(page);
+  await page.locator('#mechanics').click();
+  const notice = page.locator('#run-notice');
+  await page.locator('#comparison').selectOption('single');
+  await page.locator('#liquid').selectOption('dry');
+  await expect(page.locator('#fill-label')).toContainText('Dry');
+  await expect(page.locator('#comparison-run')).toBeHidden();
+  await expect(page.locator('#other-reading')).toBeHidden();
+  await page.locator('#comparison').selectOption('conflict');
+  await expect(notice).toContainText('Changed inputs: hoop stiffness, applied pressure');
+  await expect(page.locator('#time')).toBeDisabled();
+  await expect(page.locator('#trace path')).toHaveCount(0);
+  await expect(page.locator('#response-table')).toBeHidden();
+  await expect(page.locator('#anatomy')).toBeHidden();
+  await page.locator('#run-reset').click();
+  await expect(page.locator('#comparison-value')).toHaveText('1.0000 ×');
+  await page.locator('#load').selectOption('missing');
+  await expect(notice).toContainText('Missing applied pressure at 3.00 s');
+  await expect(page.locator('#fill-label')).toBeHidden();
+  await expect(page.locator('#baseline-value')).toHaveText('—');
+  await expect(page.getByRole('button', { name: 'View observation' })).toBeDisabled();
+  await page.locator('#time').press('End');
+  await expect(page.locator('#play')).toBeDisabled();
+  await page.locator('#time').fill('59');
+  await expect(page.locator('#anatomy')).toBeVisible();
+  await expect(page.locator('#instant')).toHaveText('2.95 s');
+  await page.locator('#next-frame').click();
+  await expect(notice).toContainText('Unknown interval');
+  await page.locator('#reset-mechanics').click();
+  await expect(page.locator('#fill-label')).toContainText('50.0% full');
+  await expect(page.locator('#time')).toHaveValue('0');
+  await expect(page.locator('#play')).toBeEnabled();
+});
+
 test('full screen resizes the model and returns to the same paused inspection', async ({ page }) => {
   await openDesk(page);
   await page.locator('#time').fill('60');
@@ -115,6 +198,26 @@ test('full screen resizes the model and returns to the same paused inspection', 
 
 test.describe('phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 720 } });
+
+  test('mechanics preserves the selected run and keeps controls reachable after full screen and rotation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDesk(page);
+    await page.locator('#mechanics').tap();
+    await page.locator('#comparison-run').tap();
+    await page.locator('#fullscreen').tap();
+    const exit = page.getByRole('button', { name: 'Exit full screen' });
+    await expect(exit).toBeVisible();
+    await expect(page.locator('.camera')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.badge')).toContainText('Calculated · Stiffer');
+    await exit.tap();
+    await expect(exit).toBeHidden();
+    await page.setViewportSize({ width: 651, height: 390 });
+    await page.locator('#mechanics').scrollIntoViewIfNeeded();
+    await expect(page.locator('#mechanics')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('#comparison-run')).toHaveAttribute('aria-pressed', 'true');
+    expect((await page.locator('.brand').boundingBox()).height).toBeLessThanOrEqual(40);
+  });
 
   test('two fingers zoom the model without selecting a fold or rotating it', async ({ page }) => {
     await openDesk(page);

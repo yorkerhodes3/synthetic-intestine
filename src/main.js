@@ -1,11 +1,12 @@
 import {
-  ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
+  Activity, ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
   CircleHelp, Clipboard, Columns2, Copy, Eye, EyeOff, Focus, Layers, Layers2, LocateFixed, Maximize, Minimize, Minus,
   PanelTopOpen, Pause, Play, Plus, RectangleHorizontal, Repeat, RotateCcw, Scan, ScanLine, SkipBack,
   SquareDashed, StepBack, StepForward, Tags, Undo2, X, createIcons,
 } from 'lucide';
 import { checkScene, layers, replays, scene } from './scenes/jejunum.js';
 import { changeStage, intactView, lastFrame, replayFor, sectionAt } from './model/teaching.js';
+import { createMechanics } from './views/mechanics.js';
 import { createViewport } from './views/viewport.js';
 
 const byId = id => document.getElementById(id);
@@ -27,7 +28,8 @@ const fixed = n => n.toFixed(1);
 const activeFold = () => scene.folds.find(f => f.id === state.fold);
 const activeView = () => viewButtons.find(button => button.dataset.view === state.view).textContent;
 const visibleLayers = () => layers.filter((_, i) => state.visible[i]);
-const atFrame = () => replayFor(state.motion).samples[state.frame];
+const mechanics = createMechanics(state, pause, () => { updateTrace(); redraw(); });
+const atFrame = () => mechanics.active ? mechanics.geometry() : replayFor(state.motion).samples[state.frame];
 const trace = () => replayFor(state.motion).traces.get(state.fold);
 let viewport, animation, transition, pixelsPerMm = 1, cameraRoll = 0;
 
@@ -43,7 +45,7 @@ for (const [id, replay] of Object.entries(replays)) byId('motion').add(new Optio
 byId('map-thumb').append(document.querySelector('.map-body svg').cloneNode(true));
 byId('time').max = lastFrame;
 createIcons({ icons: {
-  ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
+  Activity, ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
   CircleHelp, Clipboard, Columns2, Copy, Eye, EyeOff, Focus, Layers, Layers2, LocateFixed, Maximize, Minimize, Minus,
   PanelTopOpen, Pause, Play, Plus, RectangleHorizontal, Repeat, RotateCcw, Scan, ScanLine, SkipBack,
   SquareDashed, StepBack, StepForward, Tags, Undo2, X,
@@ -55,6 +57,7 @@ function showWarning(message = '') {
 }
 
 function updateTrace() {
+  if (mechanics.active) return mechanics.plot();
   const series = trace();
   function line(key) {
     return series.map((d, i) => `${i === 0 ? 'M' : 'L'}${600 * i / lastFrame},${60 - d[key] * 2.75}`).join(' ');
@@ -71,7 +74,7 @@ function updateTrace() {
 }
 
 function drawScene(display = state) {
-  if (!viewport) return;
+  if (!viewport || !mechanics.valid) return;
   const scale = viewport.draw(display, atFrame());
   if (!scale) return;
   pixelsPerMm = scale.pixelsPerMm;
@@ -80,28 +83,38 @@ function drawScene(display = state) {
   const mm = 10 * pixelsPerMm <= maxBarPx ? 10 : 5 * pixelsPerMm <= maxBarPx ? 5 : 2;
   byId('scale-bar').hidden = scale.perspective;
   byId('scale-bar').style.width = `${pixelsPerMm * mm}px`;
-  byId('scale-label').textContent = scale.perspective ? 'Perspective view' : `${mm} mm`;
+  byId('scale-label').textContent = scale.perspective ? 'Perspective view' : `${mm} mm${mechanics.active ? ' schematic' : ''}`;
   byId('direction').hidden = scale.perspective || state.view === 'cross';
   byId('direction').querySelector('svg').style.transform = `rotate(${scale.direction}rad)`;
 }
 
 function renderFrame() {
   cancelAnimationFrame(transition);
-  byId('scene').setAttribute('aria-busy', 'false');
-  const sample = atFrame();
-  const reading = trace()[state.frame];
-  const instant = `${sample.time.toFixed(2)} s`;
+  byId('scene').setAttribute('aria-busy', String(mechanics.loading));
+  modelPanel.classList.toggle('no-sample', !mechanics.valid);
+  byId('play').disabled = !mechanics.valid;
+  document.querySelector('[data-dialog="record"]').disabled = !mechanics.valid;
+  byId('time').disabled = byId('rewind').disabled = !mechanics.available;
+  const instant = `${(state.frame / scene.fps).toFixed(2)} s`;
   byId('time').value = state.frame;
-  byId('time').setAttribute('aria-valuetext', `${instant}, narrowing ${fixed(reading.narrowing)}%, shortening ${fixed(reading.shortening)}%`);
   document.querySelector('.chart').style.setProperty('--progress', `${state.frame * 100 / lastFrame}%`);
   byId('instant').textContent = instant;
-  byId('narrowing').textContent = `${fixed(reading.narrowing)}%`;
-  byId('shortening').textContent = `${fixed(reading.shortening)}%`;
-  byId('circumference').textContent = `${fixed(reading.circumference)} mm`;
-  byId('span').textContent = `${fixed(reading.span)} mm`;
-  byId('previous-frame').disabled = state.frame === 0;
-  byId('next-frame').disabled = state.frame === lastFrame;
-  byId('canvas-summary').textContent = `${activeView()}, ${activeFold().name} at ${instant}. Outer circumference ${fixed(reading.circumference)} mm, axial span ${fixed(reading.span)} mm. ${byId('level-label').textContent}.`;
+  byId('previous-frame').disabled = !mechanics.available || state.frame === 0;
+  byId('next-frame').disabled = !mechanics.available || state.frame === lastFrame;
+  let description;
+  if (mechanics.active) {
+    description = mechanics.render();
+    byId('time').setAttribute('aria-valuetext', `${instant}, ${description}`);
+  } else {
+    const reading = trace()[state.frame];
+    byId('time').setAttribute('aria-valuetext', `${instant}, narrowing ${fixed(reading.narrowing)}%, shortening ${fixed(reading.shortening)}%`);
+    byId('narrowing').textContent = `${fixed(reading.narrowing)}%`;
+    byId('shortening').textContent = `${fixed(reading.shortening)}%`;
+    byId('circumference').textContent = `${fixed(reading.circumference)} mm`;
+    byId('span').textContent = `${fixed(reading.span)} mm`;
+    description = `Outer circumference ${fixed(reading.circumference)} mm, axial span ${fixed(reading.span)} mm.`;
+  }
+  byId('canvas-summary').textContent = `${activeView()}, ${activeFold().name} at ${instant}. ${description} ${byId('level-label').textContent}.`;
   drawScene();
 }
 
@@ -167,7 +180,7 @@ function pause() {
 
 function togglePlayback() {
   if (state.playing) return pause();
-  if (!viewport) return;
+  if (!viewport || !mechanics.valid) return;
   state.playing = true;
   if (state.frame === lastFrame) state.frame = 0;
   byId('play').setAttribute('aria-label', 'Pause');
@@ -282,6 +295,7 @@ for (const button of viewButtons) button.onclick = () => changeView(button.datas
 
 function selectLayer(i) {
   showWarning();
+  if (mechanics.active) mechanics.showLayers(true);
   state.focus = i;
   state.visible[i] = true;
   redraw();
@@ -338,7 +352,7 @@ function inspect(path, step, shape, animate = true) {
   inspector();
   cancelAnimationFrame(transition);
   const switchPath = previous.step && next.step && (previous.path !== path || previous.shape !== next.shape);
-  if (!animate || switchPath || previous.step === step || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!mechanics.valid || !animate || switchPath || previous.step === step || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return renderFrame();
   }
   // Interpolate only the display; a time step or another command settles it immediately.
@@ -483,10 +497,9 @@ canvas.onpointercancel = canvas.onlostpointercapture = releasePointer;
 
 function observation() {
   const { frame, fold, motion, stage, zoom, pitch, yaw } = state;
-  const { circumference, span, narrowing, shortening } = trace()[frame];
-  return [
+  const header = [
     `${scene.region} · ${scene.id} v${scene.version}`,
-    `Scripted illustration · ${replays[motion].name} · no capsule`,
+    ...(mechanics.active ? [] : [`Scripted illustration · ${replays[motion].name} · no capsule`]),
     `${fold} · frame ${frame}/${lastFrame} · ${atFrame().time.toFixed(2)} s`,
     `View: ${activeView()} · labels ${state.labels ? 'on' : 'off'} · cutout outline ${state.outlineVisible ? 'on' : 'off'}`,
     `Zoom ${zoom.toFixed(3)} · camera offsets (rad) ${yaw.toFixed(3)}, ${pitch.toFixed(3)}`,
@@ -494,6 +507,11 @@ function observation() {
     `Focus: ${layers[state.focus].name}`,
     `Teardown: ${stage.path} · step ${stage.step}`,
     ...(stage.path === 'lift' ? [`${stage.shape} · view offsets ${stage.dx}, ${stage.dy} mm · turn ${stage.turn}°`] : []),
+  ];
+  if (mechanics.active) return [...header, '', ...mechanics.observation()].join('\n');
+  const { circumference, span, narrowing, shortening } = trace()[frame];
+  return [
+    ...header,
     '', 'Calculated from intact geometry relative to frame 0:',
     `Circumference ${fixed(circumference)} mm · narrowing ${fixed(narrowing)}%`,
     `Axial span ${fixed(span)} mm · shortening ${fixed(shortening)}%`,
@@ -528,9 +546,12 @@ byId('copy-record').onclick = async () => {
 function unavailable(reason) {
   if (document.body.classList.contains('full-screen')) exitFullScreen();
   pause();
+  mechanics.cancel();
   cancelAnimationFrame(transition);
   byId('scene').setAttribute('aria-busy', 'false');
   viewport = null;
+  byId('mechanics').disabled = true;
+  byId('run-notice').hidden = true;
   byId('scene-state').hidden = true;
   byId('scene-error').hidden = false;
   byId('scene-error').querySelector('p').textContent = reason;

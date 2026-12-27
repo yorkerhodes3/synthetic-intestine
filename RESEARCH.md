@@ -158,6 +158,68 @@ The wall must respond to pressure **and** contact. Fluid and wall forces change 
 
 **A useful thought experiment:** two sides of the bowel press equally on a stationary capsule. The vector forces can cancel while both sides carry load. Capsule acceleration alone would suggest no net force, not no contact. For a passive capsule of fixed mass, `mass x acceleration = fluid force + tissue contact force + weight`, including buoyancy in the fluid pressure contribution. Rotation follows the sum of moments about the center of mass. Report the summed compressive load on a sensor separately from the net force driving motion.
 
+### Passive ring check
+
+**2026-12-26 · [One-page result](./review/ring-comparison.pdf) · [offline calculation](./review/ring-comparison.js).** The same radius can accompany different tensions. This check uses an ideal circular membrane, not the enlarged wall in the viewer. Its round input values were chosen for arithmetic checks, not fitted to a person, section or scan.
+
+**One change.** In `uniform-passive-ring` 1.0, start stress-free at radius `R0 = 0.010 m` and hold the axial length at `0.050 m`. The neighbors are uniform. There is no end-cap load, activation, contact, capsule or flow. Subtract outside from inside pressure on a common datum. Both start at 20 Pa; for the two loaded cases only the inside rises to 120 Pa. Between those cases change only hoop stiffness `K`.
+
+The assumed membrane law gives tension `N = K (r/R0 − 1)` in N/m. Equilibrium requires `N = p r` at the **loaded** radius `r`, with pressure difference `p` in Pa. Therefore `r/R0 = 1/(1 − q)` where `q = p R0/K`. Restrict this exercise to `0 ≤ q < 1`. A prescribed loaded radius conflicts with pressure control. Negative pressure differences, collapse and folds need other models.
+
+| Synthetic equilibrium | p (Pa) | K (N/m) | Radius (mm) | Hoop stretch | Tension (N/m) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Equal pressures | 0 | 10 | 10.0000 | 1 | 0 |
+| Baseline | 100 | 10 | 11.1111 | 10/9 | 1.1111 |
+| Twice the stiffness | 100 | 20 | 10.5263 | 20/19 | 1.0526 |
+
+**Why the second change matters.** Solve a separate control with `K = 20 N/m` and **220 Pa inside, 20 Pa outside**. Both `p` and `K` are twice the baseline, so `q` and radius are unchanged. Tension doubles to 2.2222 N/m. The [test](./tests/ring.test.js) checks these states individually. The paired comparison rejects both changes by name and returns no paired readings. Shape alone cannot identify the load, even for this simple law.
+
+**What the scripted desk can test.** The [intact coordinate measurement](./src/model/teaching.js) follows the outer perimeter at F03 and sums the curved axis between A and B. Between Combined samples 0 and 60, circumference changes from 91.561 to 73.249 mm and axial span from 12.000 to 11.400 mm. Ratios from the unrounded lengths are 0.80 and 0.95. These are not inputs to the pressure calculation. Moving the camera or separating layers does not change them.
+
+**Verification, not physiological validation.** Run `node .\review\ring-comparison.js` for the two independent examples and the rejected pair. The [predeclared tolerance](./PLAN.md#first-mechanical-comparison-for-m2) is `1e-8` on dimensionless ratios. A separate check bisected `K (r/R0 − 1) − p r` over `[R0, 12 R0]` for 60 iterations across 324 combinations of radius, stiffness, outside pressure and `q` from 0 through 0.9. The largest absolute stretch difference was `1.07e-14`. This checks the calculation, not whether the assumed law describes a living wall. The result gives neither a tissue strength nor a muscle activation.
+
+### Linked ring comparison
+
+**2026-12-26 · M2 · [calculation](./src/model/segment.js) · [desktop exercise](./README.md#try-the-calculated-comparison).** Applying the same pressure and imposing the same muscle inputs need not produce the same *local* pressure. Deformation changes the space available to liquid. The resulting pressure changes the wall response and drives liquid between neighboring pockets. This is an illustrative coupled model, not a fitted loop of bowel.
+
+**Inputs and decisions.** `linked-rings` 1.0 has 37 stations at 2 mm spacing. The effective tube is 72 mm long with an unloaded radius `R0 = 0.010 m`. End pockets own half an interval. The reference is stress-free at zero pressure difference; neither the observed shape of a person nor the enlarged wall in the illustration defines it. For each pair, only hoop stiffness `K` changes, from 10 to 20 N/m. The following assumptions make the example reproducible:
+
+1. **Imposed signals.** Over six seconds, `u = sin²(πt/6)`. Applied pressure difference `d` is zero or `100 u` Pa above the outside datum of 20 Pa. When enabled, circular input `A = 2.5 u exp(−0.5 (x / 0.012)²)` N/m varies with reference position `x` in meters from F03. Longitudinal input `Z = 1.5 u` N/m is uniform. These are applied tension terms, not measured activation or prescribed motion.
+2. **Equilibrium.** With no end-cap thrust, axial stretch `z = 1 − Z/(10 + S)` balances 10 N/m axial stiffness and `S = 5 N/m` support. Axial tension is `S (1 − z)`. The [hoop balance](./src/model/ring.js) gives `h = (K − A)/(K − p R0)` and `r = R0 h`. Total hoop tension is `K (h − 1) + A = p r`. The signed elastic term is a linear restoring approximation, not a claim about compressive tissue stress or buckling.
+3. **Space and pressure.** For reference cell width `w`, `V0 = π R0² w` and current capacity `C = V0 z h²`. Start with liquid `V = V0/2` or zero. Use `p = d + 300 Pa × max(0, (V − C/2)/V0)`. This one-sided compliance represents slack space, not a calibrated gas law. Bisect the local pressure residual between `d` and the pressure estimated at the uncorrected shape. Reject an unsupported branch, pressure residual above `1e-7` Pa or insufficient capacity. Free volume is `C − V`; unobserved volume is not zero.
+4. **Liquid update.** Across each interior face move `π R0² M (p_left − p_right) Δt / Δx` cubic meters, with assumed mobility `M = 6e-8 m²/(Pa·s)` in reference coordinates. Equal and opposite updates conserve liquid. Both ends are sealed; there is no secretion, absorption or tracer. At each 0.01 s step, check nonnegative amounts and the total, then solve again with the updated amounts. Five steps separate displayed frames. The initial half fill contains **11.310 mL** in the full segment. Returning the drive to zero does not instantly undo redistribution.
+5. **Display.** Interpolate the solved hoop ratios to the 0.5 mm display grid and apply the uniform axial ratio to the curved reference axis. The [landmark test](./tests/segment.test.js) checks the rendered mapping at all five named rings. Only ratios transfer. Display gaps, layer spacing, and the old illustrative amber fill are not solver inputs. The strip shows effective pocket occupancy, not the fluid surface or tissue wetting.
+
+**Reference observations, F03 at 3.00 s.** All rows have the same applied 100 Pa. Compare stiffness within a condition; changing the inputs or fill creates a separate experiment.
+
+| Condition | K (N/m) | Local p (Pa) | Hoop stretch | Axial stretch | Hoop tension (N/m) | Axial tension (N/m) | Pocket liquid (mL) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Passive, half full | 10 | 100.0 | 1.1111 | 1.0000 | 1.111 | 0.000 | 0.314 |
+| Passive, half full | 20 | 100.0 | 1.0526 | 1.0000 | 1.053 | 0.000 | 0.314 |
+| Both inputs, half full | 10 | 139.1 | 0.8712 | 0.9000 | 1.212 | 0.500 | 0.297 |
+| Both inputs, half full | 20 | 127.6 | 0.9346 | 0.9000 | 1.192 | 0.500 | 0.305 |
+| Both inputs, dry | 10 | 100.0 | 0.8333 | 0.9000 | 0.833 | 0.500 | 0 |
+| Both inputs, dry | 20 | 100.0 | 0.9211 | 0.9000 | 0.921 | 0.500 | 0 |
+
+The more compliant ring expands more under passive load and narrows more under the combined drives at F03. With both inputs on, liquid opposes narrowing relative to the dry control. The stiffer run can have a larger radius **and** lower tension because its local pressure is lower. Neither result ranks the strengths of the five layers.
+
+#### Numerical challenge
+
+Run `node .\review\segment-check.js`. The [audit](./review/segment-check.js) checks 16 pairs: both independent drive switches, two applied loads and two fills, each at both stiffnesses. Compare all 121 times and 37 common stations. Fill fraction, not the amount in a cell of changing width, is the comparable quantity. The maximum absolute differences below are against the 2 mm, 0.01 s run.
+
+| Refinement | Hoop stretch | Pressure (Pa) | Hoop tension (N/m) | Fill fraction |
+| --- | ---: | ---: | ---: | ---: |
+| Time only, 0.005 s | 0.0000211 | 0.0191 | 0.000211 | 0.000133 |
+| Space only, 1 mm | 0.0015042 | 1.3587 | 0.015042 | 0.011061 |
+| Both | 0.0014959 | 1.3512 | 0.014959 | 0.011154 |
+| [Predeclared limit](./PLAN.md#m2-implementation-decisions-2026-12-26) | 0.002 | 2 | 0.025 | 0.02 |
+
+Axial stretch and axial tension differences were zero, as expected for the spatially uniform algebraic restraint. Every reported difference passed. The greatest observed liquid drift at output times on the base grid was `7.11e-15` mL; dry runs stayed at zero. The no-drive equilibrium did not drift. A missing pressure at 3.00 s leaves 2.95 s available but withholds 3.00–6.00 s: subsequent volumes depend on the missing update. A separate capacity failure test also preserves only the valid prefix.
+
+**Sensitivity, not certainty.** With both drives and initial half fill, changing axial support to 0, 5 and 20 N/m gives peak F03 axial stretches 0.85, 0.90 and 0.95, and baseline hoop stretches 0.8761, 0.8712 and 0.8665. No grid or support comparison against the nominal case reversed the stiffness ordering with both hoop differences above 0.002 in magnitude. Smaller differences are unresolved by this check. The effect of restraint exceeds the discretization change at this example; restraint matters to interpretation.
+
+**Independent evidence still missing (OQ-05 / T-070).** The [human and animal records](#what-would-determine-muscle-tension) do not provide an eligible held-out series for this example. The human jejunal records lack a matched combination of local geometry, inside and outside pressure, axial restraint, passive reference and uncertainty. Human duodenal observations and animal results are different populations or regions. No active/passive split, pressure response or contact prediction has been validated in people.
+
 ## 4. Muscle, fluid and capsule motion
 
 **Do not put the intestine on a metronome.** Electrical slow waves organize opportunities for contraction. Neural input, muscle state and load influence the resulting motion. Local mixing contractions can shuttle contents back and forth; a traveling narrowing can propel them. During fasting, the migrating motor complex (MMC) alternates relative quiescence, irregular activity and organized bursts. After a meal, mixing and propagating events can coexist. [Sanders, 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC7035145/) explains the pacemaker role of interstitial cells of Cajal.
@@ -245,7 +307,13 @@ Begin with a synthetic, partly filled jejunal segment **without a capsule**. Pic
 
 Keep the starting conditions, view, time, comparison and source labels with the observation so another reader can reproduce it. Compare what reviewers can explain from the replay against what they can explain from an annotated still or video. No new tissue measurements are required for this learning exercise.
 
-**Matched M1 comparison, 2026-12-26.** The [teaching packet](./M1-REVIEW.pdf) uses images and readings from the same capsule-free scene as the replay. Unlike the M0 evidence brief, it marks both the ring and A–B. The [facilitator instructions](./README.md#teaching-comparison-t-020) separate study from the two sets of unnamed examples. This is preparation for human review, not evidence of a learning benefit.
+**Matched M1 comparison, 2026-12-26.** The [teaching packet](./M1-REVIEW.pdf) uses images and readings from the same capsule-free scene as the replay. Unlike the M0 evidence brief, it marks both the ring and A–B. The [facilitator instructions](./README.md#teaching-comparison-t-020) separate study from the two sets of unnamed examples. Both [owner-reported summaries](./BACKLOG.md#t-020-teaching-comparison) confirmed narrowing and shortening. The results do not establish a benefit over a still.
+
+**What the reviewers' strength questions change.** Keep three questions separate:
+
+- **Structure:** Which components might carry load? [Sokolis](https://pmc.ncbi.nlm.nih.gov/articles/PMC7996941/) found that the orientation of collagen fiber families mattered to a passive rat model, yet a reduced parameter set fit as well as a larger one. Molecular composition and orientation can inform a hypothesis; they do not select a unique human material law. [Abu-Ata et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC9825628/) did not find an association between their collagen signal and ultrasound stiffness metrics in pediatric ileal strictures.
+- **Load:** How much tension is required by this assumed equilibrium? M2 reports whole-ring tension in N/m. Its stiffness is a slope with respect to dimensionless stretch, not a failure measurement. Peeling the display does not allocate those values to layers.
+- **Strength:** What independent evidence establishes a failure stress? That requires compatible layer coverage, loading direction, preparation, geometry, measurement conditions and uncertainty. The [available evidence](#surface-stiffness-and-wall-integrity) does not support five human jejunal strength values. Neither tensile failure nor surface stiffness supplies a local probe requirement. Keep those fields unknown rather than converting a displayed tension into a damage threshold.
 
 ### Independent AI reviews
 
@@ -442,7 +510,7 @@ For comparison, [Zhao et al., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC810
 
 ### Three views worth comparing
 
-1. **Find the fold.** In [Histology Guide, jejunum slide MHS 248](https://histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html), follow the submucosa into a large circular fold. The smaller projections above it are villi. Compare the thin muscularis mucosae with the inner circular and outer longitudinal coats. The guide identifies the tissue and stain; do not assume a specific species, loading state or proximal location from the slide title. Use it as a teaching reference, not a ruler.
+1. **Find the fold.** In [Histology Guide, jejunum slide MHS 248](https://histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html), follow the submucosa into a large circular fold. The smaller projections above it are villi. Compare the thin muscularis mucosae with the inner circular and outer longitudinal coats. The scale bar measures distances in this section, not normal dimensions of the living proximal jejunum.
 2. **Look inside a human crypt.** [Hickey et al., 2023, Fig. 2i–j](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/figure/Fig2/) pair a schematic with **human proximal jejunum** fluorescence microscopy (50 µm scale bar). This is a useful detail view of the lining. It is not the whole wall. [Figure 1e](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/figure/Fig1/) is **mid**-jejunum, not the same region.
 3. **Compare section with volume.** [Kaufman et al., Fig. 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5735056/figure/joa12711-fig-0001/) shows successive optical planes from longitudinal muscle through circular muscle, submucosa, crypts and villi in **mouse** jejunum. [Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5735056/figure/joa12711-fig-0003/) shows an oblique volume. [Planchette et al., 2023, Fig. 2b–h](https://pmc.ncbi.nlm.nih.gov/articles/PMC10066397/figure/Fig2/) link the inside surface, a cross-section, a higher-resolution view and a virtually unfolded map of the same mouse tissue. Borrow this way of showing correspondence, not mouse dimensions.
 
@@ -469,4 +537,32 @@ The three Dryad dataset records specify CC0-1.0. HuBMAP's portal policy specifie
 
 **Measurement caution:** [Ferguson et al., 1977](https://pmc.ncbi.nlm.nih.gov/articles/PMC476654/) reported villus and crypt lengths about twice as large by one method as by measuring stained sections of the same specimens. That is evidence of method dependence, not a universal correction. Preserve the section plane, sampling interval, scale, preparation, loading state and uncertainty. Reject truncated or oblique profiles for measurements that require a complete normal section.
 
-**First comparison:** put a scale-barred reference beside a matched *schematic* layer, not behind a zoom slider. Label each relation `same specimen and registered`, `same region only` or `illustrative`. Only the first can support a local overlay, and only within verified coverage. Test with a cropped field, a different region and a stack of channels falsely labeled as depth. The reader should retain the valid anatomy label while declining the unsupported measurement. See the [plan addendum](./PLAN.md#research-addendum).
+### T-069 fold comparison
+
+**2026-12-26 · [Two-page comparison](./review/fold-comparison.pdf) · anatomy review pending.** The fold in this field and the model both have a submucosal core covered by mucosa. The main muscle coat runs beneath the ridge. The model places adjacent crests much farther apart than this section does. **Keep the teaching geometry unchanged:** one section with an unknown cut angle and loading state cannot set the scale of a human proximal jejunum.
+
+**What was compared.** [MHS 248, detail](https://histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html?x=17634&y=5357&z=5.000) and the [wider field](https://histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html?x=17634&y=5357&z=3.600) are two views of **one** stained jejunal section, not independent specimens or readers. Follow the broad blue connective tissue continuously from the submucosa into two neighboring folds. Color alone is insufficient: the lamina propria inside each villus can also stain blue. Pick the core ends A and C, not the villus tips, and the intervening low point B on the mucosa–submucosa boundary. These letters are local to the plate, not the desk's axial A–B landmarks.
+
+| Section | Calibration | A–C span | Relief at B |
+| --- | --- | ---: | ---: |
+| MHS 248, `z=5.000` | 1 mm bar, 394 displayed image pixels | ~1.25 mm | ~1.53 mm |
+| Same field, `z=3.600` | 1 mm bar, 284 displayed image pixels | ~1.30 mm | ~1.47 mm |
+| Intact M1, preceding ridge to F03 | Synthetic surface coordinates in mm | 4.53 mm | 1.73 mm |
+
+Span is the straight distance A–C. Relief is the perpendicular distance from B to the line A–C, with the projection between the crests. Neither measures wall thickness, distance along the curved axis or unfolded surface length. The manual reads differ by about 0.06 mm in each quantity. The extra digits allow arithmetic checks; this is not a precision estimate or a population range.
+
+**Source record.** T. Clark Brelje and Robert L. Sorenson, Histology Guide, MHS 248, accessed 2026-12-26. The slide information reports Masson's trichrome, a 40x objective and 0.3171 µm per **source** pixel. Species, donor grouping beyond this slide, exact jejunal site, fixation and shrinkage, section orientation relative to the bowel, load and slide revision are unconfirmed. The two cores, trough, villous lining and underlying muscle band are visible; this does not verify the outer surface or the thickness of all five teaching parts. Correspondence to F03: `illustrative`. Under the [publisher's terms](https://histologyguide.com/about-us/license.html) the plate links to the viewer; it contains original diagrams and measurements, not micrographs or traced outlines.
+
+**Reproduce the check.** Run `node .\review\fold-profile.js` from the project root. The [offline calculation](./review/fold-profile.js) prints the manual picks and model results as JSON. The picks are `(x,y)` pixels from the upper left of the 1046 x 1468 captured viewer field, not native slide coordinates. Use the length of the 1000 µm **line**, not the surrounding padded box. Re-read the bar if the viewport changes. The script repeats the arithmetic, not the visual selection.
+
+1. **Section shape.** In [M1 revision 62a0e44](https://github.com/yorkerhodes3/synthetic-intestine/commit/62a0e44eca0ba3cb52730dc6cf3e542e898e041a), `jejunum-desk` 1.0, Combined sample 0, take the [intact surface](./src/model/teaching.js) at angle 0 and boundary 4. Compare all 11 vertices from −5 to 0 mm along the reference axis. The deepest sampled point relative to the chord is at **−2.0 mm**. The thinnest radial submucosal spacing is at **−2.5 mm**, where relief is **1.71 mm**. Using that minimum as B would select a different point.
+2. **Layer composition.** At each named ring and each of 80 angles, compare radial spacings over the 11 stations within half a fold pitch on either side. At maximum versus minimum submucosal spacing, the mucosa is also thicker; the serosa and both main muscle spacings are unchanged in all 400 comparisons. This tests how the ridge is drawn, not whether real tissue behaves that way.
+3. **Tracking.** The widest core occurs at the named station in 230 profiles, 0.5 mm before it in 85 and 0.5 mm after it in 85. At F03 only 46 of 80 coincide. These are discrete model samples, not independent biological observations. Keep station, angle, layer and extent fixed when tracking a patch; do not select a new maximum each frame.
+
+**Anatomy review.** Independently identify the core ends and trough, or mark them unresolved. Distinguish the plica from villi, the [crypts between their bases](https://histologyguide.com/slideview/MHS-219-jejunum/14-slide-1.html?x=3483&y=3707&z=50.000) and the [microvilli of the brush border](https://histologyguide.com/EM-view/EM-079-brush-border/02-photo-1.html). These last two examples are separate illustrations, not increasing magnifications of MHS 248. Check three limits:
+
+- Hickey Fig. 2j: `same region only` relative to the desk. The proximal crypt field cannot establish whether the main muscle coat is absent.
+- Hickey Fig. 1e: `illustrative`. A mid-jejunal cell map is not a proximal match.
+- Dryad CODEX: keep marker identity, but reject a channel or imaging cycle relabeled as spatial depth.
+
+Only `same specimen and registered` supports a local overlay within verified coverage. None of these examples qualifies. This comparison supplies no tissue strength, force or transport coefficient. See the [research addendum](./PLAN.md#research-addendum).

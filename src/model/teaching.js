@@ -66,7 +66,7 @@ export function surface(sample, i, theta, boundary, offset) {
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-function dimensions(sample, index) {
+export function dimensions(sample, index) {
   // Measure about the ring center so axial translation cannot introduce spurious narrowing.
   const ring = { ...sample.rings[index], x: 0, y: 0 };
   let circumference = 0;

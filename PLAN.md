@@ -5,7 +5,7 @@
 | Status | Approved v1 baseline · [research addendum](#research-addendum) approved 2026-12-26 |
 | Spec version | [0.2.0, approved for planning](./SPECIFICATION.md) |
 | Author | Project owner, with AI drafting assistance |
-| Reviewer(s) | Project owner; [M0 advisory reviews](./BACKLOG.md#review-handoff) recorded; two M1 human comparisons pending |
+| Reviewer(s) | Project owner; [M0 advisory reviews](./BACKLOG.md#review-handoff) and [M1 human summaries](./BACKLOG.md#t-020-teaching-comparison) recorded |
 | Last updated | 2026-12-26 |
 | Companion | [BACKLOG.md](./BACKLOG.md) · [Concept](./CONCEPT-IDEA.md) · [Research and evidence limits](./RESEARCH.md) |
 
@@ -104,7 +104,7 @@ Each demonstration takes less than a minute. A demo is a review aid, not a subst
 
 **2026-12-24 update:** The owner authorized starting the local illustration with the [two AI advisory notes and source exclusions](./BACKLOG.md#review-handoff). These supersede the original M0 outreach schedule below, not the later human teaching checks. No paid services, firm weekly capacity or publication assumed.
 
-**2026-12-26 checkpoint:** The [matched M1 packet](./M1-REVIEW.pdf) is ready. The next decision is whether the replay improves understanding over a still. See [T-020](./BACKLOG.md#t-020-teaching-comparison) for the human evidence still needed. The proposed check-in is 2026-12-30 with the project owner. The original dates below are not commitments.
+**2026-12-26 checkpoint:** Both [M1 reviewer summaries](./BACKLOG.md#t-020-teaching-comparison) confirmed narrowing and shortening. The owner chose to continue to M2. Keep the [matched M1 packet](./M1-REVIEW.pdf) and original illustration for T-060: the added benefit over a still has not been established. The original dates below are not commitments.
 
 | Proposed check-in, not a commitment | Responsible role | Dependency and response if missing |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ Each track needs someone or an assistant available to work independently. Agree 
 
 The second address remains the M0 delivery target. Restore locked dependencies, run checks, build, serve only the output directory on loopback and open it in a clean browser session. Disable external network access and repeat the exercise. Record the revision, scene versions, browser and outcome. Keep the previous passing bundle for rollback.
 
-**Public review, authorized 2026-12-25:** The manual Pages deployment adds the two phone previews and the blank M0 and M1 review packets to the static build. It does not replace offline testing or include the supplied survey, completed forms or clinical imagery.
+**Public review, authorized 2026-12-25 and extended 2026-12-26:** The manual Pages deployment adds the two phone previews, blank M0 and M1 packets, and original microscopy and ring comparison sheets to the static build. It does not replace offline testing or include the supplied survey, completed forms or clinical imagery.
 
 ## 8. Quality bar
 
@@ -205,11 +205,18 @@ Once weekly capacity is known, divide buffered hours by available hours per week
 
 ### First mechanical comparison for M2
 
-This is an **approved acceptance example**, not a calculated workbench mode. It starts only after T-020. Use an ideal thin circular ring, initially stress-free at radius `R0` (m) and zero pressure difference. Keep the axis at its reference length, prescribe the pressure difference `p = inside − outside` (Pa), and use uniform neighboring rings with no end-cap load, contact, capsule, active muscle or flow in this limiting check. The current partly filled illustration is not the reference geometry.
+This is the **approved acceptance example** for the passive limit. Use an ideal thin circular ring, initially stress-free at radius `R0` (m) and zero pressure difference. Keep the axis at its reference length, prescribe the pressure difference `p = inside − outside` (Pa), and use uniform neighboring rings with no end-cap load, contact, capsule, active muscle or flow in this limiting check. The current partly filled illustration is not the reference geometry.
 
 For a test law only, take hoop tension `N = K (r/R0 − 1)` with `K` in N/m. Balance `N = p r`. With `q = p R0 / K`, the expected radius ratio is `1 / (1 − q)`. At zero load it is 1. Choose a baseline with `q = 0.10`; **double K only**, holding pressure and geometry fixed. The expected ratios are `10/9` and `20/19` respectively. The more compliant ring expands more. `q` is derived, not another input. Reject a conflicting prescribed radius or a load outside this check's stated domain (`0 ≤ q < 1`).
 
 Tolerance: absolute error at most `1e-8` in dimensionless ratios for these algebraic fixtures. This is not a physiological tolerance or an acceptance rule for coupled motion. See the [entry checks for T-021–023 and T-027](./BACKLOG.md#entry-checks-for-m2). If the simple case fails, stop there. Real tissue claims would still require matched, independent evidence.
+
+### M2 implementation decisions, 2026-12-26
+
+- Keep the original illustration as the default. Offer a separate calculated comparison on the same six-second clock. Map dimensionless stretches to the fold display, not display radii or layer thicknesses into the solver. Use a smooth effective bore with the 10 mm reference radius above and the desk's 72 mm axis. The 50 mm fixed-length single-ring fixture remains a separate check.
+- Change only hoop stiffness between runs. Use a uniform pressure pulse, independently selectable local circular and uniform longitudinal drives, and a linear axial restraint. No muscle signal is estimated from a picture. Show total membrane tension, not failure strength or layer-specific forces.
+- Use sealed liquid ends and a compliant space above a partly filled pocket. Solve pressure and radius together at each station. Transfer liquid only across shared faces, adding to one pocket exactly what leaves its neighbor. Do not prescribe flow and pressure independently. The rendered folds are schematic; show computed liquid occupancy separately.
+- **T-030 limits set before the runs:** compare aligned stations and times after halving the time step and station spacing separately and together. Maximum absolute changes: 0.002 in either stretch, 2 Pa in pressure difference, 0.025 N/m in hoop tension and 0.02 in fill fraction. Require relative liquid drift at most `1e-10` (exact zero when dry) and normalized wall balance error at most `1e-8`. Flag changes of ordering beyond the stretch tolerance, including when varying axial restraint. Withhold conclusions outside these checks. These are engineering checks of this example only.
 
 ## Reviewer sign-off
 

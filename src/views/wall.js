@@ -165,7 +165,7 @@ function fluid(material, view, cut) {
   return grid.finish(material, null, false);
 }
 
-export function wallMeshes(materials, fold, view, stage, visible) {
+export function wallMeshes(materials, fold, view, stage, visible, showFluidCue = true) {
   const cut = sectionAt(fold, stage.shape);
   const lifted = view === 'outside' && stage.path === 'lift';
   const peeled = view === 'outside' && stage.path === 'peel' ? Math.ceil(stage.step) : 0;
@@ -176,7 +176,7 @@ export function wallMeshes(materials, fold, view, stage, visible) {
     parts.push(wallLayer(materials[layer], layer, options));
     if (lifted || layer < peeled) parts.push(wallLayer(materials[layer], layer, { ...options, piece: true }));
   });
-  if (visible.every(Boolean) && !(lifted && stage.shape === 'ring')) {
+  if (showFluidCue && visible.every(Boolean) && !(lifted && stage.shape === 'ring')) {
     parts.push(fluid(materials[layers.length], view, cut));
   }
   return parts;

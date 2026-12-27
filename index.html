@@ -14,7 +14,8 @@
       <div class="brand"><img src="./src/views/mark.svg" width="34" height="34" alt="">Synthetic Intestine</div>
       <span class="product">Anatomy workbench</span>
       <nav aria-label="Workbench tools">
-        <span class="badge"><span></span>Scripted illustration</span>
+        <span class="badge"><span></span><b id="mode-label">Scripted illustration</b></span>
+        <button id="mechanics" aria-label="Mechanics" aria-pressed="false" title="Compare calculated wall responses"><i data-lucide="activity"></i><span>Mechanics</span></button>
         <button data-dialog="evidence" aria-label="Evidence"><i data-lucide="book-open"></i><span>Evidence</span></button>
         <button data-dialog="guide" aria-label="Guide"><i data-lucide="circle-help"></i><span>Guide</span></button>
         <button class="primary" data-dialog="record" aria-label="View observation"><i data-lucide="clipboard"></i><span>Observation</span></button>
@@ -50,6 +51,11 @@
           <button data-dialog="map">Region map</button>
           <button id="retry">Reload desk</button>
         </div>
+        <div class="error" id="run-notice" role="status" hidden>
+          <strong id="run-status"></strong>
+          <p id="run-reason"></p>
+          <button id="run-reset">Reset mechanics</button>
+        </div>
         <div class="scene-foot">
           <div class="scale">
             <span id="scale-bar"></span><span id="scale-label">10 mm</span>
@@ -70,6 +76,60 @@
         </div>
       </section>
       <aside class="inspector" aria-label="Tissue inspection">
+        <div class="segments" id="inspector-tabs" role="group" aria-label="Inspection tools" hidden>
+          <button id="results-tab" aria-pressed="true">Results</button>
+          <button id="layers-tab" aria-pressed="false">Layers &amp; teardown</button>
+        </div>
+        <section id="mechanics-panel" aria-labelledby="response-title" hidden>
+          <div class="row-heading">
+            <h2 id="response-title">Wall response</h2>
+            <button class="link-button" id="reset-mechanics"><i data-lucide="rotate-ccw"></i>Reset</button>
+          </div>
+          <div class="run-settings">
+            <label>Hoop stiffness
+              <select id="comparison">
+                <option value="pair">10 vs 20 N/m</option>
+                <option value="single">10 N/m only</option>
+                <option value="conflict">2× stiffness + load</option>
+              </select>
+            </label>
+            <label>Applied load
+              <select id="load">
+                <option value="pulse">100 Pa pulse</option>
+                <option value="quiet">Zero applied</option>
+                <option value="missing">Missing at 3 s</option>
+              </select>
+            </label>
+            <label>Initial liquid
+              <select id="liquid">
+                <option value="half">Half full</option>
+                <option value="dry">Dry</option>
+              </select>
+            </label>
+          </div>
+          <h3 class="kicker">Imposed muscle inputs</h3>
+          <div class="drives">
+            <button id="circular" aria-label="Circular activation" aria-describedby="circular-value" aria-pressed="false">Circular <span id="circular-value"></span></button>
+            <button id="longitudinal" aria-label="Longitudinal activation" aria-describedby="longitudinal-value" aria-pressed="false">Longitudinal <span id="longitudinal-value"></span></button>
+          </div>
+          <p id="applied" class="note"></p>
+          <table id="response-table" aria-label="Calculated results at the tracked ring">
+            <thead>
+              <tr>
+                <th scope="col">Show in 3D</th>
+                <th scope="col"><button id="baseline" aria-pressed="true">Baseline</button></th>
+                <th scope="col"><button id="comparison-run" aria-pressed="false">Stiffer</button></th>
+              </tr>
+            </thead>
+            <tbody id="response-rows"></tbody>
+          </table>
+          <div id="pocket">
+            <div class="row-heading"><strong id="fill-label"></strong><span id="total-volume"></span></div>
+            <svg id="pocket-profile" viewBox="0 0 296 32" preserveAspectRatio="none" role="img" aria-label="Calculated pocket fill along the model"></svg>
+            <div class="row-heading"><span>Proximal</span><span>Distal</span></div>
+          </div>
+          <p class="note strength"><strong>Wall strength: unknown.</strong> Tension is a load, not a failure limit. The layers are schematic.</p>
+        </section>
         <section class="layers">
           <div class="row-heading">
             <h2>Wall layers</h2>
@@ -138,7 +198,11 @@
           <div class="clock"><output id="instant"></output><span> / 6.00 s</span></div>
           <div class="selectors">
             <label class="dropdown fold-selector"><i data-lucide="locate-fixed"></i><select id="fold" aria-label="Tracked fold"></select><i data-lucide="chevron-down"></i></label>
-            <label class="dropdown"><select id="motion" aria-label="Motion example"></select><i data-lucide="chevron-down"></i></label>
+            <label class="dropdown">
+              <select id="motion" aria-label="Motion example"></select>
+              <select id="metric" aria-label="Calculated trace" hidden></select>
+              <i data-lucide="chevron-down"></i>
+            </label>
             <label class="dropdown">
               <select id="speed" aria-label="Playback speed">
                 <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
@@ -147,12 +211,17 @@
           </div>
         </div>
         <div class="trace-row">
-          <div class="readings">
+          <div class="readings" id="teaching-readings">
             <div title="Change around the outer ring from frame zero"><i></i>Narrowing <output id="narrowing"></output><span id="circumference"></span></div>
             <div title="Change in distance along the axis from A to B"><i></i>Shortening <output id="shortening"></output><span id="span"></span></div>
           </div>
+          <div class="readings" id="calculated-readings" hidden>
+            <div><i></i>Baseline <output id="baseline-value"></output></div>
+            <div id="other-reading"><i></i>Stiffer <output id="comparison-value"></output></div>
+          </div>
           <div class="chart">
             <svg id="trace" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="trace-scale" aria-hidden="true" hidden><span id="trace-max"></span><span id="trace-min"></span></div>
             <div class="playhead"></div>
             <input id="time" type="range" aria-label="Sample time" min="0" step="1" value="0">
             <div class="ticks" aria-hidden="true"><span>0 s</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6 s</span></div>
@@ -192,6 +261,14 @@
       <button class="close icon" aria-label="Close evidence"><i data-lucide="x"></i></button>
       <p class="kicker">Evidence &amp; limits</p>
       <h2 id="evidence-title">What the model can tell us</h2>
+      <section class="fact" id="calculation-note" hidden>
+        <h3>Calculated · linked rings 1.0</h3>
+        <p>The solver starts with a stress-free 10 mm radius and 72 mm axis. It maps stretches onto the enlarged illustration. The drawn layers do not set the bore, stiffness or fluid level.</p>
+        <p>Imposed: a six-second pressure pulse above the 20 Pa outside datum, or zero applied load. Optional circular input peaks at the middle ring (2.5 N/m); longitudinal input is uniform (1.5 N/m). The inputs are synthetic, not measured muscle forces.</p>
+        <p>Calculated: hoop tension = stiffness × (hoop stretch − 1) + circular input = pressure difference × current radius in meters. Axial stretch = 1 − longitudinal input / (10 N/m axial stiffness + 5 N/m restraint). Axial tension balances the restraint: 5 N/m × (1 − axial stretch). There is no end-cap load.</p>
+        <p>Liquid cannot leave the segment. As pockets compress, liquid above half the current capacity increases local pressure and flows toward lower pressure. The strip shows calculated fill, not wetting at a specific patch. A missing load interrupts all dependent samples.</p>
+        <p>Only hoop stiffness changes within a valid pair. The applied load is shared; local pressure can differ. Hoop stretch compares the length around the ring to its reference. Axial stretch compares length along the axis. A ratio of 1 means no change.</p>
+      </section>
       <section class="fact">
         <h3>Published observation</h3>
         <p>In 122 healthy adults after an overnight fast, the ultrasound study reports a mean jejunal wall thickness of 0.9 mm (SD 0.2 mm) at 8 and 12 MHz. This is not the thickness of an unloaded wall or any single layer.</p>
@@ -203,19 +280,24 @@
         <p>The textures are drawn, not microscope images. Zooming in does not reveal individual villi, crypts or cells.</p>
         <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
       </section>
-      <section class="fact">
+      <section class="fact scripted-note">
         <h3>Assumption</h3>
         <p>The scene is an illustrative, partly filled segment. Its dimensions and motion are not fitted to an individual or derived from the ultrasound mean.</p>
         <p id="input-note"></p>
       </section>
-      <section class="fact">
+      <section class="fact scripted-note">
         <h3>Scripted illustration &amp; calculated readings</h3>
         <p id="motion-note"></p>
         <p>Narrowing compares the outer circumference at the tracked ring to frame zero. Shortening compares the curved axis length between A and B to frame zero. Each percentage is 100 × (1 − current length / reference length). The drawn wall is enlarged; the display offsets are never measured.</p>
       </section>
       <section class="fact">
         <h3>Unknown</h3>
-        <p>Appearance alone does not establish muscle force, tissue strength, fluid transport or delivery. No clinical or device decisions can be made from this illustration.</p>
+        <p>Appearance alone does not establish muscle force, tissue strength, fluid transport or delivery. The model has no molecular structure or layer-specific tensile measurements. Membrane tension cannot establish resistance to local tissue damage or requirements for a probe.</p>
+      </section>
+      <section class="fact">
+        <h3>Why no strength value for a layer?</h3>
+        <p>Collagen organization and muscle state affect how the wall stretches. Here, stiffness relates reversible stretch to tension for the whole ring. Tensile strength is a failure stress under specified conditions, not the current tension or the stiffness. An isolated layer cannot inherit a whole-wall result.</p>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10901955/" target="_blank" rel="noopener noreferrer">Durcan et al. · Review of gastrointestinal mechanics</a>
       </section>
       <p class="note">Source links need internet access. The workbench itself runs locally.</p>
     </dialog>
@@ -232,6 +314,10 @@
       </section>
       <section class="fact"><h3>3. Take a section apart</h3>
         <p>Peel steps from the outside in. The dashed cutout edge is off by default. Use Outline to show it without changing the labels. Lift out a window or ring, then explode it. Drag to move, Shift-drag to turn or use the number fields. Step forward and reassemble. The readings must match the intact view at the new time.</p>
+      </section>
+      <section class="fact"><h3>4. Compare calculated responses</h3>
+        <p>Choose Mechanics, then go to 3.00 s. Compare Baseline with Stiffer at the same applied load. Select a column heading to change which shape is shown. Choose a trace below the model to compare the runs over time.</p>
+        <p>Switch Circular and Longitudinal on or off. Compare half full with dry. Loop restarts the initial conditions; it is not continuous flow. Use Layers &amp; teardown to inspect without changing the calculation. Choose 2× stiffness + load to test rejection, or Missing at 3 s to inspect a data gap. Reset restores the passive comparison. Choose Mechanics again to return to the illustration.</p>
       </section>
       <section class="fact"><h3>Keyboard</h3>
         <p>Tab to a control. On the model, arrow keys rotate, + and − zoom, Home restores the camera. Space plays or pauses outside the controls. Arrows step each slider separately. Escape closes a panel.</p>

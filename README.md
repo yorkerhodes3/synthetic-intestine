@@ -2,7 +2,7 @@
 
 **[Open the interactive workbench](https://yorkerhodes3.github.io/synthetic-intestine/)** · [Phone preview](./review/mobile-workbench.png) · [Full-screen preview](./review/mobile-full-screen.png) · [Imaging-to-OR research](./concepts/scene-replay/RESEARCH.md) · [JSON examples](./concepts/scene-replay/RESEARCH.md#6-two-json-messages)
 
-A 3D anatomy workbench for following a fold in the proximal jejunum. The current review build is **capsule-free**. It calculates two changes in length from scripted geometry, not from a physiological model of muscle or tissue strength.
+A 3D anatomy workbench for following a fold in the proximal jejunum. The **capsule-free** desk opens with the scripted M1 illustration. Choose **Mechanics** to compare two calculated wall responses in the [public workbench](https://yorkerhodes3.github.io/synthetic-intestine/) or [local build](http://127.0.0.1:4183/). All material inputs are synthetic. Neither mode measures human tissue strength.
 
 ## Run locally
 
@@ -35,6 +35,8 @@ Use Tab to reach the controls and Enter to activate buttons. With the model focu
 
 **Parallel research:** [What can one moving fold tell us?](./RESEARCH.md#9-constraints-on-one-moving-fold) examines camera visibility, muscle tension and stiffness. [Microscopy](./RESEARCH.md#10-what-microscopy-adds) distinguishes a fold from villi and the cell surface. The [scene replay concept](./concepts/scene-replay/CONCEPT-IDEA.md) and [imaging-to-OR study](./concepts/scene-replay/RESEARCH.md) explore a synthetic handoff and [interchangeable readers for different machines](./concepts/scene-replay/RESEARCH.md#8-one-review-interface-for-different-machines). The current **Observation** button copies text, including the outline setting; it does not import or export JSON.
 
+**[Microscopy comparison (two-page PDF)](./review/fold-comparison.pdf)** · Compare the folds in one jejunal section with the five synthetic layers. The second page shows why a fold marker does not always identify the thickest part of the core. Run `node .\review\fold-profile.js` to reproduce the [measurements and limits](./RESEARCH.md#t-069-fold-comparison). This separate anatomy review is not a teaching aid for T-020.
+
 ## Teaching comparison (T-020)
 
 **Facilitator only.** Use the [blank M1 teaching packet](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) with the [public workbench](https://yorkerhodes3.github.io/synthetic-intestine/) at 1280 x 800 or larger. For offline review use the [local packet](./M1-REVIEW.pdf) and [desktop build](http://127.0.0.1:4183/). The [M0 brief](./M0-REVIEW.pdf) is for the earlier evidence review. Test two people separately. Print one blank page 4 per person or save private copies outside the repository. Show only the current page or desk, not the whole packet, this guide or the answer key.
@@ -48,6 +50,26 @@ Use Tab to reach the controls and Enter to activate buttons. With the model focu
 2. Put the aid away. Present only the corresponding test sheet. Have the reviewer explain each pair from the two lengths and the image, identify an assumption and an unknown, and describe what happened to the study fold on reassembly. Record each answer immediately on page 4, including uncertainty. Give no feedback until both sets are recorded.
 3. Compare the explanations with the [facilitator key](./BACKLOG.md#t-020-teaching-comparison). Note errors corrected or introduced and whether the still sufficed. Keep names, identifying details and completed forms out of the project. See the [comparison rationale](./RESEARCH.md#independent-ai-reviews).
 
+## Try the calculated comparison
+
+1. Choose **Mechanics** in the top bar (the pulse icon on a narrow phone). Keep **Fold 03** and drag the timeline to **3.00 s**. The two runs share one cursor. At the same 100 Pa applied pressure the baseline radius is **11.11 mm** and the stiffer ring's is **10.53 mm**. The table gives the effective bore radius; the folded 3D display illustrates the relative change, not the absolute bore.
+2. Select **Stiffer** or **Baseline** above the readings to choose the displayed run. Choose a trace below the model. A stretch of 1 means unchanged, less than 1 means shorter. Change folds or try **Layers & teardown**; hiding a layer does not remove its mechanical contribution.
+3. Switch **Circular** and **Longitudinal** on. At 3.00 s the axial stretch is 0.90. The common applied load is still 100 Pa, but the local pressures are now **139.1 and 127.6 Pa**. Choose **Dry** and compare. The strip shows liquid occupancy in the selected run, not a map of wet tissue. The dry control has no liquid; it can still have an imposed pressure difference.
+4. Choose **10 N/m only** to inspect a single run. Try **2× stiffness + load** to see the two changed inputs rejected. With a valid pair, choose **Missing at 3 s**. Step back to 2.95 s for the last valid reading. **Reset** restores the passive pair at time zero. Choose **Mechanics** again to return to the illustration.
+
+Open **Evidence** for the assumed law and **Observation** for the selected sample, inputs, units and limits. The six-second runs are calculated locally. Scrubbing reads stored samples; looping restarts the example rather than continuing fluid flow across runs.
+
+## Offline mechanics checks
+
+**[Can shape alone tell us the tension? (one-page PDF)](./review/ring-comparison.pdf)** Compare two ideal rings under equal pressure, then see why two changes can hide behind the same radius. This is the passive limit used in Mechanics, not part of the M1 teaching test.
+
+```powershell
+node .\review\ring-comparison.js
+node .\review\segment-check.js
+```
+
+The [first check](./review/ring-comparison.js) prints the scripted F03 landmark readings, the [passive example](./RESEARCH.md#passive-ring-check) and the reason a two-input change is rejected. The [second](./review/segment-check.js) repeats the [coupled model](./RESEARCH.md#linked-ring-comparison) with finer time and space steps and alternative restraints. A failed tolerance or ordering reversal produces a nonzero exit. The output is a local report, not a replay or device instruction.
+
 ## Verify a change
 
 ```powershell
@@ -58,8 +80,8 @@ npm run test:browser
 
 The browser suite uses installed Edge on Windows and Playwright's Chromium on other systems. On those systems, run `npx playwright install chromium` if the browser is absent. Tests serve the production bundle on `127.0.0.1:4193`, independently of the review preview. They check offline interactions, keyboard and pointer control, mobile touch emulation, full screen, reassembly against an untouched frame, failure recovery and loaded step timing. For rollback, serve a previously passing `dist` directory separately; do not merge assets from different builds.
 
-The [specification](./SPECIFICATION.md) and [plan](./PLAN.md) describe later milestones. Passive mechanics, capsule behavior, water and tracer transport, and closed-device interpretation are not implemented in this release. No strength, contact force, absorption, safety or efficacy can be inferred from the illustration.
+The [specification](./SPECIFICATION.md) and [plan](./PLAN.md) describe later milestones. Capsule behavior, water exchange across the wall, tracer transport and closed-device interpretation are not implemented. No strength, contact force, absorption, safety or efficacy can be inferred from this comparison.
 
 ## Publish for review
 
-After verifying the revision, run [Publish workbench](https://github.com/yorkerhodes3/synthetic-intestine/actions/workflows/pages.yml) manually on `main`. A push alone does not redeploy the site. GitHub Pages serves the built app, the two phone previews and the blank [M0 evidence](https://yorkerhodes3.github.io/synthetic-intestine/review/M0-REVIEW.pdf) and [M1 teaching](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) packets. The [scene replay draft](./concepts/scene-replay/CONCEPT-IDEA.md) and research are readable on GitHub. Keep the supplied source survey and completed reviews out of the public repository.
+After verifying the revision, run [Publish workbench](https://github.com/yorkerhodes3/synthetic-intestine/actions/workflows/pages.yml) manually on `main`. A push alone does not redeploy the site. GitHub Pages serves the built app, the two phone previews, the blank [M0 evidence](https://yorkerhodes3.github.io/synthetic-intestine/review/M0-REVIEW.pdf) and [M1 teaching](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) packets, and the [microscopy](https://yorkerhodes3.github.io/synthetic-intestine/review/fold-comparison.pdf) and [passive ring](https://yorkerhodes3.github.io/synthetic-intestine/review/ring-comparison.pdf) comparisons. The [scene replay draft](./concepts/scene-replay/CONCEPT-IDEA.md) and research are readable on GitHub. Keep the supplied source survey and completed reviews out of the public repository.

@@ -91,6 +91,13 @@ button, select { transition: background-color .16s, color .16s, border-color .16
 button.primary:hover:not(:disabled) { background: #034d48; color: white; }
 .mast nav button.primary { padding-inline: 15px; margin-left: 2px; }
 .badge { padding: 5px 10px; background: #f0f6f3; border-radius: 20px; }
+.badge b { font-weight: inherit; }
+#mechanics { color: var(--teal); border-color: #b9d5ce; }
+#mechanics[aria-pressed=true] { background: var(--tint); border-color: #60aea0; }
+.mast nav #mechanics span { display: inline; }
+.calculated .badge { color: #305484; background: #ebf2fa; }
+.calculated .badge span { background: #305484; }
+.calculated .scripted-note { display: none; }
 .link-button { font-size: 13px; padding: 5px 6px; color: var(--teal); gap: 5px; }
 .link-button .lucide { width: 15px; height: 15px; }
 .row-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -199,6 +206,11 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   color: #843a32; background: white; border: 1px solid #c38d79; padding: 20px; border-radius: 12px;
 }
 .error button { margin: 12px 5px 0 0; border-color: var(--line); }
+.no-sample :is(#anatomy, #annotations, .scale, .gesture, .scene-state) { visibility: hidden; }
+.no-sample .scene::before { display: none; }
+#run-notice { font-size: 14px; }
+#run-notice p { margin-top: 4px; }
+.scene[aria-busy=true] ~ #run-notice { color: var(--teal); border-color: var(--line); }
 
 /* Layer inspector and display controls */
 .inspector {
@@ -262,6 +274,45 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .pose input { width: 100%; display: block; border: 1px solid #c5d4d1; border-radius: 6px; padding: 5px; font: 500 13px var(--mono); }
 .pose button { flex: none; }
 
+/* Calculated comparison */
+#inspector-tabs {
+  display: flex; margin: 14px var(--pad) 0; background: #f7f9f8;
+  grid-column: 1 / -1;
+}
+#inspector-tabs button { flex: 1; padding-inline: 5px; }
+#mechanics-panel { grid-column: 1 / -1; padding: 14px var(--pad); }
+.run-settings { display: grid; gap: 7px; margin-top: 12px; }
+.run-settings label { display: flex; align-items: center; justify-content: space-between; font-size: 13px; gap: 4px; }
+.run-settings select {
+  width: 54%; background: #fff; border: 1px solid var(--line); border-radius: 6px;
+  font-size: 13px; padding: 6px; font-weight: 510; min-width: 0;
+}
+#mechanics-panel .kicker { margin: 16px 0 7px; font-size: 10.5px; }
+.drives { display: flex; gap: 7px; }
+.drives button { flex: 1; flex-direction: column; gap: 2px; border-color: var(--line); font-size: 13px; padding: 7px 3px; }
+.drives span { font: 500 11px var(--mono); color: var(--sub); }
+.drives button[aria-pressed=true], #response-table button[aria-pressed=true] {
+  background: var(--tint); color: var(--teal); border-color: #60aea0;
+}
+#applied { margin-top: 6px; }
+#response-table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 12px 0; }
+#response-table tr { border-bottom: 1px solid #e5ebe9; }
+#response-table th { text-align: left; font-weight: 500; padding-block: 5px; }
+#response-table th span { font-size: 11px; color: var(--sub); }
+#response-table thead th { font-size: 12px; color: var(--sub); }
+#response-table thead th:not(:first-child) { text-align: right; }
+#response-table button { font-size: 12px; border-color: var(--line); padding: 5px 6px; }
+#response-table td { text-align: right; font: 500 12px var(--mono); }
+#response-table[data-side=baseline] td:first-of-type { color: var(--teal); }
+#response-table[data-side=comparison] td:nth-of-type(2) { color: #a14721; }
+#response-table .plotted { background: #f1f6f4; }
+#response-table .plotted th { color: var(--teal); }
+#pocket { padding: 10px 11px 8px; font-size: 11px; color: var(--sub); border-radius: 8px; background: #f5f8f7; }
+#fill-label { color: var(--teal); font-size: 12px; }
+#pocket-profile { width: 100%; height: 30px; margin: 5px 0 2px; background: #e2ebe8; }
+.strength { margin-top: 12px; font-size: 12px; }
+.strength strong { color: var(--ink); }
+
 /* Playback and measurement traces */
 .timeline { grid-area: time; padding: 15px 25px 17px; border-top: 1px solid var(--line); background: white; }
 .transport, .controls, .selectors, .trace-row, .dropdown { display: flex; align-items: center; }
@@ -302,6 +353,13 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .playhead { position: absolute; top: 2px; bottom: 19px; left: var(--progress); width: 1.5px; background: #223c42; pointer-events: none; }
 .playhead::before { content: ""; position: absolute; left: -4px; top: -1px; width: 10px; height: 10px; background: #223c42; border-radius: 3px; }
 .ticks { display: flex; justify-content: space-between; color: #62747a; font: 500 10px var(--mono); margin-top: 4px; }
+#calculated-readings div { grid-template-columns: 8px 60px 100px; }
+#calculated-readings output { font-size: 13px; }
+.calculated .chart { margin-left: 45px; }
+.trace-scale {
+  position: absolute; inset: 0 calc(100% + 7px) 17px auto; display: flex; flex-direction: column;
+  justify-content: space-between; text-align: right; font: 500 10px var(--mono); color: var(--sub);
+}
 
 @media (min-height: 985px) and (min-width: 1001px) {
   .layer-row .layer { padding-block: 12px; }
@@ -320,6 +378,21 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .layer-direction { margin: 6px 0; }
   #level-label { margin-bottom: 6px; }
   #move-controls, #inspect-note { margin-top: 10px; }
+}
+@media (min-width: 760px) and (min-height: 771px) and (max-height: 855px) {
+  #inspector-tabs { margin-top: 9px; }
+  #mechanics-panel, .calculated .layers, .calculated .teardown { padding-block: 9px; }
+  #mechanics-panel .kicker, .run-settings, .strength { margin-top: 8px; }
+  .run-settings { gap: 5px; }
+  #response-table { margin-block: 8px; }
+  #response-table th { padding-block: 4px; }
+  .calculated .layer-row .layer { padding-block: 4px; }
+  .calculated .layer-row .icon { height: 29px; }
+  .calculated .layer-detail { margin-top: 5px; padding-block: 5px; }
+  .calculated #layer-role { min-height: 0; margin-block: 2px; }
+  .calculated .mode-buttons { margin-block: 6px; }
+  .calculated .mode-buttons button { padding-block: 5px; }
+  .calculated #move-controls { margin-top: 5px; }
 }
 @media (max-width: 1180px) {
   .scene-heading, .scene-foot { left: 16px; right: 16px; }
@@ -340,6 +413,9 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .dropdown select { padding-right: 23px; font-size: 12px; }
   .views button { padding-inline: 6px; font-size: 12px; }
   .scene-heading { top: 13px; }
+  #response-table th { font-size: 12px; }
+  #response-table td { font-size: 11px; }
+  #response-table button { padding-inline: 3px; }
 }
 @media (min-width: 760px) and (max-width: 935px) {
   #outline .lucide { display: none; }
@@ -385,6 +461,13 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   #play { width: 35px; height: 35px; }
   .scene-foot { bottom: 10px; }
   .scene-state { bottom: 51px; }
+  #inspector-tabs { margin-top: 7px; }
+  #mechanics-panel { padding-block: 6px; }
+  .run-settings, #mechanics-panel .kicker, .strength { margin-top: 6px; }
+  .run-settings { gap: 4px; }
+  .run-settings select, .drives button { padding-block: 4px; }
+  #response-table { margin: 5px 0; }
+  #response-table th { padding-block: 3px; }
 }
 @media (min-width: 760px) and (max-height: 645px) {
   .layer-direction, #move-controls p { display: none; }
@@ -403,10 +486,18 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .product { display: none; }
   .mast { padding: 0 15px; }
 }
-@media (max-width: 650px) {
+@media (min-width: 651px) and (max-width: 780px) {
+  .brand { font-size: 17px; gap: 7px; }
+  .mast nav { gap: 4px; }
+}
+@media (max-width: 780px) {
   .mast nav .primary span { display: none; }
+}
+@media (max-width: 650px) {
   .mast nav { gap: 2px; }
   .mast nav button, .mast nav button.primary { padding: 7px; }
+  #mechanics .lucide { display: none; }
+  .mast nav #mechanics { font-size: 12px; }
   .badge { position: absolute; z-index: 1; top: 72px; right: 13px; margin: 0; background: #ffffffbc; font-size: 11px; }
   .scene-heading .badge { top: 8px; right: 0; }
   .brand { font-size: 17px; gap: 7px; }
@@ -433,15 +524,24 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .views button { padding-inline: 4px; }
   .scene-foot { left: 10px; right: 10px; bottom: 9px; gap: 6px; }
   #layer-role { min-height: 0; }
+  .trace-scale { display: none; }
+  .calculated .chart { margin-left: 0; }
+  #calculated-readings div { grid-template-columns: 7px 50px 74px; }
+  #calculated-readings output { font-size: 11px; }
+  #run-notice { padding: 12px; width: 90%; max-height: 47%; overflow: auto; }
+  #run-notice button { margin-top: 6px; padding: 5px; }
 }
 @media (max-width: 480px), (pointer: coarse) and (max-width: 650px) {
   .camera .gap { display: none; }
   .camera { gap: 1px; }
   .scale { display: grid; gap: 3px; }
   #scale-bar { grid-column: 1 / 3; }
+  .calculated #scale-label, .calculated #direction { grid-column: 1 / 3; }
   #direction { margin-left: 0; }
 }
 @media (max-width: 365px) {
+  .mast nav #mechanics span { display: none; }
+  #mechanics .lucide { display: block; }
   .badge span, .clock span, #map-thumb, #direction { display: none; }
   .camera .icon, .camera #play, .camera #fullscreen { width: 26px; }
   .dropdown select { padding-inline: 5px 16px; }
@@ -461,6 +561,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .scene-state { bottom: 64px; }
   .stage-line input { height: 38px; }
   .pose input { font-size: 16px; }
+  .run-settings select, .drives button, #inspector-tabs button, #response-table button { min-height: 38px; }
 }
 @media (pointer: coarse) and (max-width: 650px) and (orientation: portrait) {
   .viewport[data-projection=outside] .scene-state[hidden] ~ .scene-foot .gesture {
@@ -468,9 +569,13 @@ body { display: flex; flex-direction: column; height: 100dvh; }
     background: #f6faf8df; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
   }
 }
-@media (pointer: coarse) and (max-width: 389px) {
+@media (max-width: 420px) {
   .mast { padding-inline: 8px; }
-  .brand { font-size: 16px; }
+  .mast nav { gap: 0; }
+  .brand { font-size: 15px; }
+}
+@media (pointer: coarse) and (max-width: 389px) {
+  .mast nav button, .mast nav button.primary { min-width: 35px; padding-inline: 4px; }
   .camera { gap: 0; }
   .camera .icon, .camera #play, .camera #fullscreen, .controls .icon { width: 36px; }
   .scene-foot { left: 6px; right: 6px; gap: 4px; }
