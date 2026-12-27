@@ -94,7 +94,7 @@ For each aid, also record one correct assumption (such as partial fill) and one 
 
 ### M2: Capsule-free mechanics
 
-**Local candidate, 2026-12-26.** Choose **Mechanics** in the [local desk](http://127.0.0.1:4183/). The [model and decisions](./RESEARCH.md#linked-ring-comparison) and [numerical challenge](./RESEARCH.md#numerical-challenge) are available for review. These results do not establish a human material law. Review T-030 before starting capsule or closed-device work.
+**Published for review, 2026-12-26.** [M2 checkpoint](https://github.com/yorkerhodes3/synthetic-intestine/commit/a6f6c3f2ec2a675ef31cbc2786dc502ad2e8adbb) · [Mechanics](https://yorkerhodes3.github.io/synthetic-intestine/?view=mechanics) · [model and decisions](./RESEARCH.md#linked-ring-comparison) · [numerical challenge](./RESEARCH.md#numerical-challenge). These results do not establish a human material law. Review T-030 before integrating capsule or closed-device work.
 
 | ID | Task | Ref | Size | Needs | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -132,6 +132,14 @@ For each aid, also record one correct assumption (such as partial fill) and one 
 - **T-028/029:** [Paired view](./src/views/mechanics.js) and [Edge journeys](./tests/desk.spec.js). Checked both run columns, eight readings per run, same-time shape selection, teardown, baseline only, a rejected second change, a missing pressure, rewind and reset. The [model tests](./tests/segment.test.js) also exercise a capacity failure. No stale sample is displayed after a failure.
 - **T-030:** [Refinement audit](./review/segment-check.js) passed all 16 paired scenarios. The largest hoop stretch change was 0.001505 or less. No resolved stiffness ordering reversed under refinement or the tested restraint changes. For OQ-05, no compatible held-out human series was identified. The [two strength questions](./RESEARCH.md#the-desk-exercise) remain distinct from this numerical check.
 - **Candidate:** local HTML SHA-256 prefix `a3dd6da06fe6`. Production build, 20 Node tests and 14 browser journeys passed. At 1280 x 800, Edge 159.0.4402.72, 20 calculated steps with an exploded ring matched all 320 table values and both displayed traces; slowest 51 ms to the second animation frame and readback. The 20 scripted steps peaked at 67 ms. Corrected panel clipping, phone header wrapping and full-screen control overflow; checked 17 emulated sizes in both screen modes. No physical-device or clinical validation.
+
+#### Optical follow-up, 2026-12-26
+
+Owner-requested additions to the inspection experience, outside the 63-ticket baseline. Both are ready for review.
+
+- **T-077 · Fly-through (FR-02/03).** Given a paused scripted or calculated sample, travel the lumen, inspect the wall, then return. The selected fold, sample, camera and teardown must be recoverable. [Camera geometry](./src/model/journey.js) and [controls](./src/views/journey.js) are separate from motion. A moving camera does not count as a moving capsule.
+- **T-078 · Microscopy (FR-15, T-069).** Given a model or camera view, pause both clocks and open one of four [annotated fields](./RESEARCH.md#microscopy-atlas). Locate a number, zoom and verify the source ruler. Closing the atlas must not change the experiment. An unavailable image must not inherit the last field's pixels.
+- **Checks:** 21 Node tests and 18 Edge journeys passed, including full-screen touch selection and microscope pinch. The camera sweep covered 436,326 combinations of lens, distance and time across scripted and dry active cases. The sampled distance to the reference lining exceeded the illustrated 0.6 mm tip height throughout; this is a graphics check, not physical clearance. Corrected an overlap with the lumen label and teardown notice on narrow devices and rechecked 48 layouts.
 
 ## ⏭️ Next — after the capsule-free review
 

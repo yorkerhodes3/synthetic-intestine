@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { layers, scene } from '../scenes/jejunum.js';
 import { angle, lastStation, radiusAt, sectionAt, sectors, station, surface } from '../model/teaching.js';
 import { deform, wallMeshes } from './wall.js';
-import { makeMaterials } from './tissues.js';
+import { journeyPose } from '../model/journey.js';
+import { makeMaterials, makeVilli } from './tissues.js';
 
 const vec = (p) => new THREE.Vector3(...p);
 const { clamp } = THREE.MathUtils;
@@ -63,6 +64,8 @@ export function createViewport(canvas, overlay) {
   fill.position.set(1, -1, 3);
   world.add(wall, new THREE.HemisphereLight(0xfff9ed, 0xffe7de, 1.5), key, back, fill, internal);
   const innerFog = new THREE.Fog(0x501921, 7, 41);
+  const tourFog = new THREE.Fog(0x36111c, 5, 32);
+  let villi;
   const mouse = new THREE.Vector2();
   const raycaster = new THREE.Raycaster();
   let camera = flat, width = 0, height = 0, pixelsPerMm = 1;
@@ -98,8 +101,32 @@ export function createViewport(canvas, overlay) {
     world.background = null;
     camera = flat;
     camera.up.copy(up);
-    if (view === 'lumen') {
+    if (villi) villi.group.visible = false;
+    if (view === 'journey') {
+      const pose = journeyPose(sample, state.travelMm, state.lens);
       camera = inside;
+      camera.up.fromArray(pose.up);
+      camera.position.fromArray(pose.eye);
+      camera.lookAt(target.fromArray(pose.direction).add(camera.position));
+      camera.rotateY(-yaw);
+      camera.rotateX(pitch);
+      camera.aspect = width / height;
+      camera.fov = clamp((88 - 12 * pose.approach) / zoom, 34, 112);
+      internal.position.copy(camera.position);
+      internal.intensity = 17 - 13 * pose.approach;
+      world.fog = tourFog;
+      world.background = tourFog.color;
+      if (state.visible.at(-1)) {
+        if (!villi) {
+          villi = makeVilli();
+          world.add(villi.group);
+        }
+        villi.group.visible = true;
+        villi.update(sample, pose.station);
+      }
+    } else if (view === 'lumen') {
+      camera = inside;
+      camera.up.copy(up);
       const start = sample.rings[cut.i - 20];
       camera.position.set(start.x, start.y + 0.7, 0);
       target.set(ring.x, ring.y + 0.7, 0);
@@ -151,7 +178,7 @@ export function createViewport(canvas, overlay) {
         }
       }
       const head = narrow ? 126 : short ? 62 : 81;
-      const foot = narrow && view === 'outside' && !stage.step ? 86 : 66;
+      const foot = width < 480 ? 118 : narrow && view === 'outside' && !stage.step ? 86 : 66;
       pixelsPerMm = zoom * Math.min((width - (narrow ? 26 : 70)) / wide, (height - head - foot) / high);
       const center = offset + (head - foot) / 2 / pixelsPerMm;
       flat.left = -width / 2 / pixelsPerMm;
@@ -185,6 +212,7 @@ export function createViewport(canvas, overlay) {
 
   function overlayFor(state, sample, cut) {
     const { view, stage } = state;
+    if (view === 'journey') return '';
     const at = (i, theta, offset = 0, boundary = 0) => project(vec(surface(sample, i, theta, boundary, offset)));
     const cutaway = stage.step > 0 && view === 'outside';
     let svg = cutaway && state.outlineVisible ? cutoutOutline(cut, at) : '';
@@ -192,11 +220,11 @@ export function createViewport(canvas, overlay) {
     const limits = (v, min, max) => clamp(v, min, Math.max(min, max));
     const tagX = x => limits(x, 80, width - 80);
     const firstTag = narrow ? 132 : short ? 74 : width < 750 ? 84 : 102;
-    const lastTag = height - (cutaway ? 104 : 82);
+    const lastTag = height - (width < 480 ? 132 : cutaway ? 104 : 82);
     const tagY = y => limits(y, firstTag, lastTag);
     const fold = scene.folds.find(f => f.id === state.fold);
     if (view === 'lumen') {
-      const y = stage.step && width < 805 ? height - 112 : height - 79;
+      const y = width < 480 ? height - (stage.step ? 151 : 126) : height - (stage.step && width < 805 ? 112 : 79);
       return tag(width / 2, y, `${fold.name} · looking distal`);
     }
     if (view === 'cross') {

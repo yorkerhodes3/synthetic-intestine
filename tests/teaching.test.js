@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { measureSection } from '../review/fold-profile.js';
 import { checkScene, layers, scene } from '../src/scenes/jejunum.js';
-import { changeStage, intactView, lastFrame, radiusAt, replayFor, sectionAt, station } from '../src/model/teaching.js';
+import { angle, changeStage, intactView, lastFrame, radiusAt, replayFor, sectionAt, sectors, station } from '../src/model/teaching.js';
+import { journeyPose, route, stops } from '../src/model/journey.js';
 import { deform, wallMeshes } from '../src/views/wall.js';
 
 test('a tracked ring and its axial landmarks distinguish the three motions from a camera change', () => {
@@ -37,6 +38,30 @@ test('ridge adds depth inside the muscle boundary, not to the muscle coat', () =
   const crest = station(0), gap = station(2.5);
   assert.ok(thickness(crest, 3, 5) > thickness(gap, 3, 5) + 1);
   assert.ok(Math.abs(thickness(crest, 1, 3) - thickness(gap, 1, 3)) < 1e-9);
+});
+
+test('the fly-through stays in the changing lumen and looks back at the last guided stop', () => {
+  for (const sample of [replayFor('combined').samples[0], replayFor('combined').samples[60]]) {
+    for (const stop of stops) {
+      const pose = journeyPose(sample, stop.distance, 'center');
+      const ring = sample.rings[station(stop.position)];
+      assert.equal(Math.hypot(pose.eye[0] - ring.x, pose.eye[1] - ring.y, pose.eye[2]), 0);
+    }
+    for (let s = 0; s <= route.length; s += 0.25) {
+      const { eye, station: at } = journeyPose(sample, s, 'wall');
+      const i = Math.floor(at), u = at - i;
+      const a = sample.rings[i], b = sample.rings[i + 1];
+      const offset = Math.hypot(eye[0] - a.x - u * (b.x - a.x), eye[1] - a.y - u * (b.y - a.y), eye[2]);
+      for (let j = 0; j < sectors; j++) {
+        const bore = radiusAt(i, angle(j), layers.length) * a.scale;
+        assert.ok(bore - offset > 0.6, 'The camera must also clear the schematic villus tips');
+      }
+    }
+    const end = journeyPose(sample, route.length, 'guided');
+    const axis = sample.rings[end.station];
+    assert.ok(end.direction[0] * axis.tx + end.direction[1] * axis.ty < -0.99);
+    assert.throws(() => journeyPose(sample, route.length + 1, 'guided'), /Outside/);
+  }
 });
 
 test('section relief uses the deepest point perpendicular to the crest line in either direction', () => {

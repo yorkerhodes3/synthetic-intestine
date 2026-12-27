@@ -56,12 +56,39 @@
           <p id="run-reason"></p>
           <button id="run-reset">Reset mechanics</button>
         </div>
+        <section id="flight" aria-label="Fly-through controls" hidden>
+          <div class="flight-info">
+            <span>Camera · <b id="fly-location"></b></span>
+            <span id="fly-distance"></span>
+            <span class="flight-note">Reference path · <span id="lining-note"></span></span>
+          </div>
+          <div class="flight-controls">
+            <button id="fly-back" class="icon" aria-label="Previous camera stop" title="Previous camera stop"><i data-lucide="skip-back"></i></button>
+            <button id="fly-play" class="icon" aria-label="Play fly-through" title="Play fly-through">
+              <i data-lucide="play"></i><i data-lucide="pause"></i>
+            </button>
+            <button id="fly-forward" class="icon" aria-label="Next camera stop" title="Next camera stop"><i data-lucide="skip-forward"></i></button>
+            <div class="flight-track">
+              <div id="fly-ticks" aria-hidden="true"></div>
+              <input type="range" min="0" step="0.1" value="0" id="fly-position" aria-label="Camera distance along the reference path">
+            </div>
+            <select id="fly-lens" aria-label="Camera path">
+              <option value="guided">Guided</option>
+              <option value="center">Centerline</option>
+              <option value="wall">Wall detail</option>
+            </select>
+          </div>
+        </section>
         <div class="scene-foot">
           <div class="scale">
             <span id="scale-bar"></span><span id="scale-label">10 mm</span>
             <span id="direction"><i data-lucide="arrow-right"></i><span>Distal</span></span>
           </div>
           <span class="gesture" id="gesture">Drag to rotate · Scroll to zoom</span>
+          <div class="segments explore" role="group" aria-label="Explore the lining">
+            <button id="fly-through" aria-pressed="false" title="Fly through the lumen"><i data-lucide="route"></i><i data-lucide="x"></i><span>Fly-through</span></button>
+            <button id="microscopy" aria-label="Microscopy" data-dialog="microscope" title="Open the microscopy atlas"><i data-lucide="microscope"></i><span>Microscopy</span></button>
+          </div>
           <div class="camera">
             <button class="icon" id="labels" aria-label="Show labels" aria-pressed="true" title="Toggle labels"><i data-lucide="tags"></i></button>
             <span class="gap"></span>
@@ -229,6 +256,42 @@
         </div>
       </section>
     </main>
+    <dialog id="microscope" aria-labelledby="micro-title">
+      <button class="close icon" aria-label="Close microscopy"><i data-lucide="x"></i></button>
+      <p class="kicker">Reference atlas · Rodent jejunum</p>
+      <h2 id="micro-title">Microscopy</h2>
+      <p class="note" id="micro-context"></p>
+      <div class="micro-fields" role="group" aria-label="Microscope field">
+        <button aria-pressed="true"><img src="./src/views/microscopy/jejunal-wall.webp" fetchpriority="low" alt="">Wall</button>
+        <button aria-pressed="false"><img src="./src/views/microscopy/villus.webp" fetchpriority="low" alt="">Villus</button>
+        <button aria-pressed="false"><img src="./src/views/microscopy/villus-core.webp" fetchpriority="low" alt="">Collagen</button>
+        <button aria-pressed="false"><img src="./src/views/microscopy/brush-border.webp" fetchpriority="low" alt="">Brush border</button>
+      </div>
+      <div class="micro-grid">
+        <div>
+          <div id="micro-stage" tabindex="0" role="group" aria-label="Microscope image. Drag or use arrows to pan. Pinch, scroll or use plus and minus to zoom. Home fits the image.">
+            <img id="micro-image" alt="" draggable="false">
+            <span id="micro-mark" hidden></span>
+            <p id="micro-status" role="status"></p>
+          </div>
+          <div class="micro-tools">
+            <span class="micro-ruler" title="Approximate scale from the printed bar"><span id="micro-line"></span><span id="micro-bar"></span></span>
+            <button class="icon" id="micro-out" aria-label="Zoom out micrograph"><i data-lucide="minus"></i></button>
+            <output id="micro-zoom"></output>
+            <button class="icon" id="micro-in" aria-label="Zoom in micrograph"><i data-lucide="plus"></i></button>
+            <button class="link-button" id="micro-fit">Fit image</button>
+          </div>
+        </div>
+        <section class="micro-notes" aria-labelledby="micro-name">
+          <p class="kicker" id="micro-kind"></p>
+          <h3 id="micro-name"></h3>
+          <p id="micro-description"></p>
+          <div id="micro-key" role="group" aria-label="Find a numbered structure"></div>
+          <p id="micro-detail" aria-live="polite"></p>
+        </section>
+      </div>
+      <p class="note">M. Dykstra · <a id="micro-source" href="https://ntp.niehs.nih.gov/atlas/us/alimentary-system/small-intestine" target="_blank" rel="noopener noreferrer">NTP Rodent Ultrastructure Atlas</a>. The ruler follows the printed scale bar. Digital zoom is not optical magnification or a strength measurement.</p>
+    </dialog>
     <dialog id="map" aria-labelledby="map-title">
       <button class="close icon" aria-label="Close region map"><i data-lucide="x"></i></button>
       <section class="map-content" aria-labelledby="map-title">
@@ -277,7 +340,7 @@
       <section class="fact">
         <h3>Anatomical reference</h3>
         <p>Circular folds include the mucosa and submucosa. The main muscle coat does not run into the ridge. The thin muscularis mucosae belongs to the mucosa, not to the two main muscle layers.</p>
-        <p>The textures are drawn, not microscope images. Zooming in does not reveal individual villi, crypts or cells.</p>
+        <p>The model and its fly-through surface are synthetic. The small projections illustrate villi, not measured anatomy. Microscopy opens separate, real rodent jejunum fields from the NTP atlas. They are not registered to the model, to a human, or to one another.</p>
         <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
       </section>
       <section class="fact scripted-note">
@@ -318,6 +381,10 @@
       <section class="fact"><h3>4. Compare calculated responses</h3>
         <p>Choose Mechanics, then go to 3.00 s. Compare Baseline with Stiffer at the same applied load. Select a column heading to change which shape is shown. Choose a trace below the model to compare the runs over time.</p>
         <p>Switch Circular and Longitudinal on or off. Compare half full with dry. Loop restarts the initial conditions; it is not continuous flow. Use Layers &amp; teardown to inspect without changing the calculation. Choose 2× stiffness + load to test rejection, or Missing at 3 s to inspect a data gap. Reset restores the passive comparison. Choose Mechanics again to return to the illustration.</p>
+      </section>
+      <section class="fact"><h3>5. Explore the lining</h3>
+        <p>Fly-through follows the inside of the curved segment. Use the camera slider or jump between five fold stations. Guided alternates a forward view with close passes. Try Wall detail, drag to look around, or pinch to zoom. Exit tour restores your previous view.</p>
+        <p>The camera travels on its own clock, not a capsule trajectory. Playback speed applies to either clock; starting one pauses the other. With reduced motion, start the tour manually. Microscopy pauses both and opens four separate image fields. Select a numbered structure to find it.</p>
       </section>
       <section class="fact"><h3>Keyboard</h3>
         <p>Tab to a control. On the model, arrow keys rotate, + and − zoom, Home restores the camera. Space plays or pauses outside the controls. Arrows step each slider separately. Escape closes a panel.</p>

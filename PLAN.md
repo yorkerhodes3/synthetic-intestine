@@ -135,6 +135,8 @@ The second address remains the M0 delivery target. Restore locked dependencies, 
 
 **Public review, authorized 2026-12-25 and extended 2026-12-26:** The manual Pages deployment adds the two phone previews, blank M0 and M1 packets, and original microscopy and ring comparison sheets to the static build. It does not replace offline testing or include the supplied survey, completed forms or clinical imagery.
 
+**Optical views, requested 2026-12-26.** The [guided camera and microscope](./README.md#take-a-closer-look) are inspection controls outside the original hour estimate. Camera motion follows the deformed reference axis and never drives the solver. The 3D lining uses generated geometry. Four [public-domain NTP rodent fields](./RESEARCH.md#microscopy-atlas) ship with the offline viewer, separate from the synthetic wall and from one another. No human scans, tissue registration or device path is implied.
+
 ## 8. Quality bar
 
 - **Ready:** approved scope, small task, named requirement or infrastructure reason, completed prerequisites, test case and expected observation. Declare numerical tolerances and units before running checks.

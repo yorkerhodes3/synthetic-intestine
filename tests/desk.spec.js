@@ -76,6 +76,88 @@ test('the static release works offline, with labeled assumptions and a common cl
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
 });
 
+test('fly-through scrubs a separate clock, then restores the original camera, cutout and fold', async ({ page }) => {
+  await openDesk(page);
+  await page.locator('#mechanics').click();
+  await page.locator('#comparison-run').click();
+  await page.locator('#layers-tab').click();
+  await page.locator('#ring').click();
+  await page.locator('#explode').click();
+  await page.locator('#anatomy').press('ArrowRight');
+  const markers = await page.locator('#annotations').innerHTML();
+  const sample = await readouts(page);
+  await page.locator('#fly-through').click();
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await expect(page.locator('#fly-position')).toHaveValue('0');
+  const entrance = await page.locator('#anatomy').screenshot();
+  await page.locator('#fly-forward').click();
+  await expect(page.locator('#fly-location')).toContainText('Fold 01');
+  await page.locator('#fly-lens').selectOption('wall');
+  expect((await page.locator('#anatomy').screenshot()).equals(entrance)).toBe(false);
+  await page.locator('#fly-position').fill('43.5');
+  await page.getByRole('button', { name: 'View observation' }).click();
+  const note = await page.locator('#record-text').inputValue();
+  expect(note).toContain('Camera path: wall · 43.5 mm');
+  expect(note).toContain('Showing stiffer');
+  await page.keyboard.press('Escape');
+  await page.locator('#fly-back').click();
+  await expect(page.locator('#fly-position')).toHaveValue('42');
+  await page.locator('#fly-through').click();
+  await expect(page.locator('#fold')).toHaveValue('F03');
+  expect(await readouts(page)).toEqual(sample);
+  expect(await page.locator('#annotations').innerHTML()).toBe(markers);
+});
+
+test('the guided camera plays to the end and stops on dialogs or motion playback', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openDesk(page);
+  await page.locator('#fly-through').click();
+  const distance = page.locator('#fly-position');
+  await expect.poll(async () => Number(await distance.inputValue())).toBeGreaterThan(0);
+  await page.locator('#microscopy').click();
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await page.getByRole('button', { name: 'Close microscopy' }).click();
+  await distance.fill('59.9');
+  await page.locator('#fly-play').click();
+  await expect(distance).toHaveValue('60');
+  await expect(page.locator('#fly-location')).toHaveText('Looking back');
+  await expect(page.locator('#instant')).toHaveText('1.50 s');
+  await page.locator('#fly-play').click();
+  await page.locator('#play').click();
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await expect(page.locator('#instant')).not.toHaveText('1.50 s');
+});
+
+test('four local micrographs retain their printed scale through zoom, landmark focus and pan', async ({ page }) => {
+  await openDesk(page);
+  const sample = await readouts(page);
+  await page.locator('#microscopy').click();
+  await expect(page.locator('#micro-context')).toContainText('None is registered to Fold 03');
+  const image = page.locator('#micro-image');
+  for (const [i, [nm, pixels]] of [[200000, 317], [20000, 513], [5000, 313], [500, 456]].entries()) {
+    await page.locator('.micro-fields button').nth(i).click();
+    await page.locator('#micro-key button').first().click();
+    await expect(page.locator('#micro-mark')).toBeVisible();
+    await expect(page.locator('#micro-zoom')).toHaveText('2.5× view');
+    const width = (await image.boundingBox()).width;
+    const label = await page.locator('#micro-bar').innerText();
+    const shownNm = Number(label.split(' ')[1]) * (label.endsWith('µm') ? 1000 : 1);
+    expect(Math.abs((await page.locator('#micro-line').boundingBox()).width - width * pixels / 1800 * shownNm / nm)).toBeLessThan(0.1);
+    await page.locator('#micro-fit').click();
+    await expect(page.locator('#micro-mark')).toBeHidden();
+    expect((await image.boundingBox()).width).toBeCloseTo(width / 2.5, 1);
+  }
+  const stage = page.locator('#micro-stage');
+  await stage.press('+');
+  const before = await image.boundingBox();
+  await stage.press('ArrowRight');
+  expect((await image.boundingBox()).x).toBeLessThan(before.x);
+  await stage.press('Home');
+  await expect(page.locator('#micro-zoom')).toHaveText('1.0× view');
+  await page.keyboard.press('Escape');
+  expect(await readouts(page)).toEqual(sample);
+});
+
 test('mechanics shares one sample across the comparison, model, traces and teardown', async ({ page }) => {
   await openDesk(page);
   await page.locator('#time').fill('60');
@@ -198,6 +280,36 @@ test('full screen resizes the model and returns to the same paused inspection', 
 
 test.describe('phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 720 } });
+
+  test('a paused journey link can open microscopy in full screen and return to the same position', async ({ page }) => {
+    await page.goto('/?view=fly-through');
+    await page.context().setOffline(true);
+    await expect(page.locator('#fly-position')).toHaveValue('0');
+    await page.locator('#fullscreen').tap();
+    await expect(page.locator('#flight')).toBeInViewport({ ratio: 1 });
+    await page.locator('#fly-forward').tap();
+    await page.locator('#microscopy').tap();
+    const image = page.locator('#micro-image');
+    await expect(image).toBeVisible();
+    const field = await image.boundingBox();
+    await page.touchscreen.tap(field.x + field.width * .24, field.y + field.height * .77);
+    await expect(page.locator('#micro-detail')).toContainText('muscularis mucosae');
+    await page.locator('#micro-fit').tap();
+    const stage = await page.locator('#micro-stage').boundingBox();
+    const touch = await page.context().newCDPSession(page);
+    const pinch = (type, offset) => touch.send('Input.dispatchTouchEvent', {
+      type, touchPoints: offset ? [-1, 1].map((sign, id) => ({
+        id, x: stage.x + stage.width / 2 + sign * offset, y: stage.y + stage.height / 2,
+      })) : [],
+    });
+    await pinch('touchStart', 30);
+    await pinch('touchMove', 60);
+    await pinch('touchEnd', 0);
+    await expect(page.locator('#micro-zoom')).toHaveText('2.0× view');
+    await page.getByRole('button', { name: 'Close microscopy' }).tap();
+    await expect(page.locator('#fly-position')).toHaveValue('12');
+    await expect(page.locator('#instant')).toHaveText('1.50 s');
+  });
 
   test('mechanics preserves the selected run and keeps controls reachable after full screen and rotation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

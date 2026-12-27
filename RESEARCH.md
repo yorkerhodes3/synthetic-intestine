@@ -426,7 +426,9 @@ Any future specimen work would require appropriate sourcing, donor authorization
 
 ### Would a camera see the same spot?
 
-**Fold 03 is a ring, not a point.** In a virtual replay, name a patch by its reference station, circumferential position, surface and extent. Follow that material as it deforms. A point defines where to look; a finite patch with known detail lets us decide whether the image is sharp enough. The [current Lumen view](./src/views/viewport.js) looks downstream through the lumen near the selected station. It is not a camera mounted in a capsule.
+**Fold 03 is a ring, not a point.** In a virtual replay, name a patch by its reference station, circumferential position, surface and extent. Follow that material as it deforms. A point defines where to look; a finite patch with known detail lets us decide whether the image is sharp enough. The [Lumen view](./src/views/viewport.js) looks downstream through the lumen near the selected station. It is not a camera mounted in a capsule.
+
+**Fly-through, 2026-12-26.** The [inspection path](./src/model/journey.js) runs from −32 to +28 mm in material coordinates, nominally 24 seconds at 1×. The displayed distance starts at the entry, not at F03. Interpolate the centers and tangents of neighboring rings at the current wall sample. The camera moves off axis for three closer views and turns back near the distal end. The [generated villi](./src/views/tissues.js) use the inner boundary as their base. Their sizes, density, lighting and color are illustrative, not a measurement or an exchange-area multiplier. No camera pose selects a new measurement patch. Speed, field of view and digital zoom are viewing choices, not transport or calibration data.
 
 | Question for a recorded or virtual view | Data needed | What to report |
 | --- | --- | --- |
@@ -524,7 +526,22 @@ The [human atlas](https://pmc.ncbi.nlm.nih.gov/articles/PMC10356619/) distinguis
 | Dryad processed fluorescence images [part 1](https://datadryad.org/dataset/doi:10.5061/dryad.76hdr7t1p) and [part 2](https://datadryad.org/dataset/doi:10.5061/dryad.gmsbcc2sq) | The two February 2023 releases list about 219 and 235 GB respectively. Use the region key, not a folder name: some arrays mix small bowel and colon. | **Channels and imaging cycles are not successive depths.** A stacked TIFF of markers from one section is not a 3D wall or a time history of contraction. |
 | [Processed cell table](https://datadryad.org/dataset/doi:10.5061/dryad.pk0p2ngrf), September 2023 revision, and [data dictionary](https://zenodo.org/records/7311360/files/README.md?download=1) | About 2.6 million cell records. Match array and region, check `Tissue_location` and `unique_region`, then relate cell labels to the image. Treat `x,y` as image coordinates pending physical calibration. | Cell centers are neither tissue boundaries nor independent people. Fluorescence intensity is not activation, tension or permeability. |
 
-The three Dryad dataset records specify CC0-1.0. HuBMAP's portal policy specifies CC BY 4.0 for covered data. Check rights separately for published figures and teaching slides. This review used published figure descriptions, study text, release inventories and the dictionary, not individual donor files or the large image archives. No micrographs are bundled.
+The three Dryad dataset records specify CC0-1.0. HuBMAP's portal policy specifies CC BY 4.0 for covered data. Check rights separately for published figures and teaching slides. This review used published figure descriptions, study text, release inventories and the dictionary, not individual donor files or the large image archives. No human micrographs are bundled.
+
+### Microscopy atlas
+
+**2026-12-26 · [Open microscopy](https://yorkerhodes3.github.io/synthetic-intestine/?view=microscopy).** Dykstra, M. *Small Intestine*, [Jejunum, figures 6–9](https://ntp.niehs.nih.gov/atlas/us/alimentary-system/small-intestine). In Herbert RA, Szabo KA, Singletary E (eds.), National Toxicology Program *Rodent Ultrastructure Atlas*, [doi:10.22427/NTP-OTHER-1006](https://doi.org/10.22427/NTP-OTHER-1006). See the [chapter PDF, pages 7–10](https://ntp.niehs.nih.gov/sites/default/files/2025-03/Feb2025-US%20Atlas-Small-Intestine-FINAL.pdf#page=7). The [NTP reuse policy](https://ntp.niehs.nih.gov/support/policies) places unmarked material in the public domain. No image-specific copyright was indicated for these figures. The atlas is a source, not an endorsement.
+
+| Source JPEG | What to look for | Printed scale / approximate native pixels | Source SHA-256 prefix |
+| --- | --- | --- | --- |
+| [Fig. 6](https://ntp.niehs.nih.gov/sites/default/files/2023-08/usatlas-sm_intestine-figure-006-45555-16-14-jejunum-15x_large.jpg) | Toluidine blue O section, 0.5 µm thick. Distinguish the muscle within the lining (5) from the partly visible main coat (7). | 200 µm / 317 px | `547f274af4e8` |
+| [Fig. 7](https://ntp.niehs.nih.gov/sites/default/files/2023-08/usatlas-sm_intestine-figure-007-dykstra-jejunum-455-b32-45555-16-14a-1900x-0001_large.jpg) | Electron micrograph of a villus. The intestinal lumen (1) and a capillary lumen (7) are distinct. | 20 µm / 513 px | `aee1a99cdf85` |
+| [Fig. 8](https://ntp.niehs.nih.gov/sites/default/files/2023-08/usatlas-sm_intestine-figure-008-dykstra-jejunum-455-b32-45555-16-14a-4800x-0004_large.jpg) | Electron micrograph of connective tissue in the villus. The collagen fibrils (4) do not give a material law. | 5 µm / 313 px | `c3f3f929a9ed` |
+| [Fig. 9](https://ntp.niehs.nih.gov/sites/default/files/2023-08/usatlas-sm_intestine-figure-009-dykstra-jejunum-455-b32-45555-16-14a-68000x-0015_large.jpg) | Electron micrograph of the brush border. Microvilli (1) are cell projections, not whole villi. | 500 nm / 456 px | `5ce855561982` |
+
+The [local files](./src/views/microscopy) are WebP display conversions at the original 1800-pixel width, without cropping or redrawing any annotation. The [ruler](./src/views/microscopy.js) scales the source bar by displayed width divided by native width, then selects a convenient labeled distance. Reading the bar endpoints is approximate; use the originals for source review. The image number in a lower corner is a figure number, not a structure. Zoom changes display size only.
+
+**Correspondence: illustrative.** These are prepared rodent jejunal fields, not observations of a particular human fold. Exact rodent species, proximal location, shared specimen identity, axes relative to the bowel, mechanical loading and registration between fields are not established here. They do not form a depth stack. The atlas does not calibrate the fly-through, active input, surface area or layer strength. The separate teaching slide MHS 248 remains link-only.
 
 ### Which constraints could change?
 

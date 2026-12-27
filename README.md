@@ -1,6 +1,6 @@
 # Synthetic Intestine
 
-**[Open the interactive workbench](https://yorkerhodes3.github.io/synthetic-intestine/)** · [Phone preview](./review/mobile-workbench.png) · [Full-screen preview](./review/mobile-full-screen.png) · [Imaging-to-OR research](./concepts/scene-replay/RESEARCH.md) · [JSON examples](./concepts/scene-replay/RESEARCH.md#6-two-json-messages)
+**[Open the interactive workbench](https://yorkerhodes3.github.io/synthetic-intestine/)** · [Fly-through](https://yorkerhodes3.github.io/synthetic-intestine/?view=fly-through) · [Microscopy](https://yorkerhodes3.github.io/synthetic-intestine/?view=microscopy) · [Mechanics](https://yorkerhodes3.github.io/synthetic-intestine/?view=mechanics) · [Imaging-to-OR research](./concepts/scene-replay/RESEARCH.md) · [JSON examples](./concepts/scene-replay/RESEARCH.md#6-two-json-messages)
 
 A 3D anatomy workbench for following a fold in the proximal jejunum. The **capsule-free** desk opens with the scripted M1 illustration. Choose **Mechanics** to compare two calculated wall responses in the [public workbench](https://yorkerhodes3.github.io/synthetic-intestine/) or [local build](http://127.0.0.1:4183/). All material inputs are synthetic. Neither mode measures human tissue strength.
 
@@ -16,7 +16,17 @@ npm run preview
 
 Open [the local workbench](http://127.0.0.1:4183/). If dependencies and the build already exist, only the last command is needed. Press Ctrl+C in the serving terminal to stop it. The preview serves `dist` only and refuses to take over another listener's port. Use `npm run dev` for development on port 5173.
 
-The first package restore needs a registry or a populated npm cache. The built app loads assets from loopback, including fonts and license notices, and runs without external access. It has no sign-in, telemetry, patient files, persistent session data or device connection. Only deliberate clicks on external citations open sites outside the workbench.
+The first package restore needs a registry or a populated npm cache. The built app loads assets from loopback, including fonts, license notices and the four rodent reference images, and runs without external access. It has no sign-in, telemetry, patient files, persistent session data or device connection. Only deliberate clicks on external citations open sites outside the workbench.
+
+## Take a closer look
+
+**[Fly through the lumen](https://yorkerhodes3.github.io/synthetic-intestine/?view=fly-through).** Press the teal play button on the dark camera rail. The guided route follows 60 mm of the reference axis, approaches the lining three times, then looks back through the folds. Switch to **Centerline** to see the route or **Wall detail** to skim the illustrative villi. Drag to look around and scroll or pinch to zoom. Use the rail to scrub or jump between the five named folds. Try **Full screen** on a phone.
+
+The direct link opens paused. The **Fly-through** button on the desk starts the trip unless reduced motion is enabled. Space with the model focused controls the camera during a trip. Starting the tissue replay holds the camera at its current station, and vice versa. The speed selector applies to either clock. **Exit tour** (X on small screens) restores the previous view. The measurement ring stays selected even when the camera passes a different fold. This is not a capsule trajectory or recorded footage.
+
+**[Open the microscope](https://yorkerhodes3.github.io/synthetic-intestine/?view=microscopy).** Choose **Wall**, **Villus**, **Collagen** or **Brush border**. Select a printed number or its key to locate a structure. Pan by dragging or using the arrow keys. Zoom with the wheel, pinch or +/−, and use **Fit image** or Home to reset. Opening the atlas pauses both clocks. Closing it returns to the same inspection.
+
+These are [four real rodent jejunum micrographs](./RESEARCH.md#microscopy-atlas) from M. Dykstra, National Toxicology Program, *Rodent Ultrastructure Atlas*, figures 6–9. They are separate fields, not zoom levels of the synthetic model. The ruler is approximate and follows each source bar. The images cannot establish human layer strength.
 
 ## First minute
 
