@@ -1,12 +1,13 @@
 import {
-  Activity, ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
-  CircleHelp, Clipboard, Columns2, Copy, Eye, EyeOff, Focus, Layers, Layers2, LocateFixed, Maximize, Microscope, Minimize, Minus,
+  Activity, ArrowLeft, ArrowRight, BookOpen, Box, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
+  CircleHelp, Clipboard, Columns2, Copy, Download, Eye, EyeOff, Focus, Layers, Layers2, LocateFixed, Maximize, Microscope, Minimize, Minus,
   PanelTopOpen, Pause, Play, Plus, RectangleHorizontal, Repeat, RotateCcw, Route, Scan, ScanLine, SkipBack, SkipForward,
   SquareDashed, StepBack, StepForward, Tags, Undo2, X, createIcons,
 } from 'lucide';
 import { checkScene, layers, replays, scene } from './scenes/jejunum.js';
 import { changeStage, intactView, lastFrame, replayFor, sectionAt } from './model/teaching.js';
 import { createMechanics } from './views/mechanics.js';
+import { createMethod } from './views/method.js';
 import { createJourney } from './views/journey.js';
 import { createMicroscopy } from './views/microscopy.js';
 import { cameraSection, createViewport } from './views/viewport.js';
@@ -52,8 +53,8 @@ for (const [id, replay] of Object.entries(replays)) byId('motion').add(new Optio
 byId('map-thumb').append(document.querySelector('.map-body svg').cloneNode(true));
 byId('time').max = lastFrame;
 createIcons({ icons: {
-  Activity, ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
-  CircleHelp, Clipboard, Columns2, Copy, Eye, EyeOff, Focus, Layers, Layers2, LocateFixed, Maximize, Microscope, Minimize, Minus,
+  Activity, ArrowLeft, ArrowRight, BookOpen, Box, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleDot,
+  CircleHelp, Clipboard, Columns2, Copy, Download, Eye, EyeOff, Focus, Layers, Layers2, LocateFixed, Maximize, Microscope, Minimize, Minus,
   PanelTopOpen, Pause, Play, Plus, RectangleHorizontal, Repeat, RotateCcw, Route, Scan, ScanLine, SkipBack, SkipForward,
   SquareDashed, StepBack, StepForward, Tags, Undo2, X,
 } });
@@ -305,6 +306,10 @@ fullScreen.onclick = () => {
 document.addEventListener('fullscreenchange', () => expandModel(document.fullscreenElement === modelPanel));
 document.addEventListener('keydown', e => {
   if (e.repeat || document.querySelector('dialog[open]')) return;
+  if (!byId('method').hidden) {
+    if (e.key === 'Escape') byId('method-back').click();
+    return;
+  }
   if (e.key === 'Escape' && document.body.classList.contains('full-screen')) exitFullScreen();
   else if (e.key === 'Escape' && through()) journey.returnToOverview();
   else if (e.key === 'Escape' && state.inspection.active) journey.exit();
@@ -635,6 +640,7 @@ try {
   unavailable(`Anatomy unavailable: ${error.message}`);
 }
 
+createMethod(pause);
 const requestedView = new URLSearchParams(location.search).get('view');
 if (requestedView === 'microscopy') byId('microscopy').click();
 else if (viewport && requestedView === 'fly-through') journey.enter(false, true);
@@ -645,4 +651,4 @@ else if (viewport && requestedView === 'camera') {
   journey.enter(false);
 }
 else if (viewport && requestedView === 'mechanics') byId('mechanics').click();
-else if (viewport && requestedView) showWarning('Unknown opening view. Choose a view on the desk.');
+else if (viewport && requestedView && requestedView !== 'method') showWarning('Unknown opening view. Choose a view on the desk.');

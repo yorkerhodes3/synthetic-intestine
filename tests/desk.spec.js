@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const readouts = async page => page.locator('#instant, .readings output, .readings span').allTextContents();
@@ -55,10 +56,18 @@ test('the static release works offline, with labeled assumptions and a common cl
   await page.getByRole('button', { name: 'Open region map' }).click();
   await expect(page.locator('#map strong')).toHaveText(['Duodenum', 'Jejunum', 'Ileum']);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Evidence', exact: true }).click();
+  const tools = page.getByRole('navigation', { name: 'Workbench tools' });
+  await expect(tools).not.toContainText(/Evidence|Guide/);
+  const method = tools.getByRole('link', { name: 'Method' });
+  await method.press('Enter');
+  await expect(page.getByRole('main', { name: 'Method' })).toBeVisible();
   await expect(page.locator('#evidence')).toContainText('Published observation');
   await expect(page.locator('#evidence')).toContainText('Synthetic dimensions');
+  await expect(page.locator('#calculation-note')).toBeHidden();
+  await page.getByRole('link', { name: 'Guide' }).click();
+  await expect(page.getByRole('heading', { name: 'Follow one fold' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(method).toBeFocused();
   await page.locator('#time').fill('60');
   const before = await readouts(page);
   expect(before).toContain('20.0%');
@@ -89,6 +98,33 @@ test('the static release works offline, with labeled assumptions and a common cl
   await page.locator('#play').click();
   await expect(page.locator('#instant')).toHaveText('6.00 s');
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+});
+
+test('Method pauses both clocks and preserves the calculated inspection across chapters and Back', async ({ page }) => {
+  await page.goto('/?view=camera');
+  await page.context().setOffline(true);
+  await page.locator('#mechanics').click();
+  await page.locator('#comparison-run').click();
+  await page.locator('#fold').selectOption('F04');
+  await page.locator('#fly-both').click();
+  await expect(page.locator('#fly-position')).not.toHaveValue('0');
+  await page.getByRole('link', { name: 'Method' }).click();
+  const time = await page.locator('#time').inputValue();
+  const distance = await page.locator('#fly-position').inputValue();
+  await expect(page.locator('#calculation-note')).toBeVisible();
+  await expect(page.locator('#evidence-mode')).toContainText('Stiffer');
+  await expect(page.locator('#input-note')).toBeHidden();
+  await page.getByRole('link', { name: 'AI Usage' }).click();
+  await expect(page.locator('#usage-glance')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/?view=camera');
+  await expect(page.locator('#camera-preview')).toBeVisible();
+  await expect(page.locator('#fold')).toHaveValue('F04');
+  await expect(page.locator('#comparison-run')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+  await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
+  await expect(page.locator('#time')).toHaveValue(time);
+  await expect(page.locator('#fly-position')).toHaveValue(distance);
 });
 
 test('fly-through scrubs a separate clock, then restores the original camera, cutout and fold', async ({ page }) => {
@@ -463,6 +499,31 @@ test('full screen resizes the model and returns to the same paused inspection', 
 
 test.describe('phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 720 } });
+
+  test('AI Usage opens directly and downloads the same offline receipt shown on a narrow screen', async ({ page }) => {
+    await page.goto('/?view=method#ai-usage');
+    await page.context().setOffline(true);
+    await expect(page.getByRole('link', { name: 'AI Usage' })).toHaveAttribute('aria-current', 'page');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: 'Download JSON' }).tap(),
+    ]);
+    const data = JSON.parse(await readFile(await download.path(), 'utf8'));
+    expect(data).toEqual(JSON.parse(await readFile(new URL('../review/usage-data.json', import.meta.url), 'utf8')));
+    const cards = page.locator('#usage-glance > div');
+    await expect(cards.filter({ hasText: 'List-price value' })).toContainText(`$${(data.totals.nano_aiu / 1e11).toFixed(2)}`);
+    await expect(cards.filter({ hasText: 'First recorded day' })).toContainText(`${data.days[0].requests} requests`);
+    await expect(cards.filter({ hasText: 'Last recorded day' })).toContainText(`${data.days.at(-1).requests} requests`);
+    await page.getByText('Recorded prices and cache accounting').tap();
+    await expect(page.locator('#usage-rates tbody tr')).toHaveCount(data.rate_groups.length);
+    for (const width of [375, 811]) {
+      await page.setViewportSize({ width, height: 720 });
+      expect(await page.locator('.receipt-table').evaluateAll(tables => tables.every(t => t.scrollWidth === t.clientWidth))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await page.getByRole('link', { name: 'Workbench', exact: true }).tap();
+    await expect(page.locator('#anatomy')).toBeVisible();
+  });
 
   test('microscopy stays in the inspector and preserves the journey after exiting full screen', async ({ page }) => {
     await page.goto('/?view=fly-through');

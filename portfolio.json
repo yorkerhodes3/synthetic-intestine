@@ -1,0 +1,93 @@
+{
+  "$schema": "https://yorkerhodes3.github.io/portfolio/schema/portfolio.schema.json",
+  "schemaVersion": 1,
+  "id": "synthetic-intestine",
+  "title": "Synthetic Intestine",
+  "repo": "yorkerhodes3/synthetic-intestine",
+  "summary": "Students can follow one fold in a 3D model of the small intestine, peel back the wall and compare how two synthetic walls respond to the same pressure.",
+  "kind": "application",
+  "methodTags": [
+    "digital-twins",
+    "decision-models",
+    "data-visualization"
+  ],
+  "domainTags": [
+    "education"
+  ],
+  "contribution": {
+    "date": "2026-12-27",
+    "role": "built",
+    "credits": []
+  },
+  "narrative": {
+    "problem": "A fold can look smaller because the wall narrows, the segment shortens or the camera moves. How can a student tell these changes apart?",
+    "decision": "The workbench tracks two distances on the intact model: one around the fold and one along the segment. Changing the view or separating the layers leaves both measurements in place.",
+    "tradeoff": "Students can take the wall apart and compare readings at the same instant, but a gap in the display cannot show how an actual cut would redistribute tension.",
+    "limitation": "The pressure comparison uses assumed stiffness for the whole wall. Numerical checks test the calculation, not the strength of a human tissue layer. Testing the model against living tissue would require matched pressure and deformation measurements.",
+    "caveat": "The anatomy and loads are synthetic. The camera is a viewing tool, not a simulation of capsule travel or a patient scan."
+  },
+  "evidence": {
+    "level": "evaluated-result",
+    "links": [
+      {
+        "label": "README",
+        "url": "https://github.com/yorkerhodes3/synthetic-intestine#readme",
+        "date": "2026-12-27"
+      },
+      {
+        "label": "Latest commit",
+        "url": "https://github.com/yorkerhodes3/synthetic-intestine/commit/e164344ae2e0f9b82ef281bd7300ab62d6f22edf",
+        "date": "2026-12-27"
+      },
+      {
+        "label": "The inspection camera and the intact measurement surface",
+        "url": "https://github.com/yorkerhodes3/synthetic-intestine/blob/main/RESEARCH.md#shared-mucosa-and-inspection-camera",
+        "date": "2026-12-27"
+      },
+      {
+        "label": "Pressure and stiffness comparison (PDF)",
+        "url": "https://github.com/yorkerhodes3/synthetic-intestine/blob/main/review/ring-comparison.pdf",
+        "date": "2026-12-26"
+      },
+      {
+        "label": "Numerical refinement across 16 paired scenarios",
+        "url": "https://github.com/yorkerhodes3/synthetic-intestine/blob/main/RESEARCH.md#numerical-challenge",
+        "date": "2026-12-26"
+      }
+    ]
+  },
+  "links": {
+    "source": "https://github.com/yorkerhodes3/synthetic-intestine"
+  },
+  "images": [
+    {
+      "id": "fold-camera",
+      "src": ".portfolio/fold-camera.webp",
+      "alt": "A lengthwise view of the jejunum shows Fold 03, landmarks A and B, a camera marker and a close-up of the textured lining beside the model.",
+      "caption": "At 3.00 seconds in Combined motion, the circumference is 20% smaller and the span from A to B is 5% shorter than at the start. Moving the camera changes neither reading.",
+      "credit": "Screenshot of the Synthetic Intestine workbench",
+      "source": "Lengthwise view, Fold 03, Combined motion, Wall detail camera at 32 mm"
+    },
+    {
+      "id": "wall-layers",
+      "src": ".portfolio/wall-layers.webp",
+      "alt": "Four labeled layers peel up from a curved intestinal segment, exposing the pink folded mucosa. The motion traces remain visible below.",
+      "caption": "Peeling back the wall exposes the lining at the same instant. The readings still describe the intact segment, not the spaces between the layers.",
+      "credit": "Screenshot of the Synthetic Intestine workbench",
+      "source": "Exterior view, Fold 03, Combined motion at 3.00 s, Peel step 4"
+    },
+    {
+      "id": "ring-comparison",
+      "src": ".portfolio/ring-comparison.webp",
+      "alt": "A cross-section labels five concentric wall layers. Beside it, a table compares baseline and stiffer rings, with two radius traces below.",
+      "caption": "Under the same 100 Pa load at 3.00 seconds, doubling hoop stiffness reduces the calculated radius from 11.11 to 10.53 mm. This comparison does not measure tissue strength.",
+      "credit": "Screenshot of the Synthetic Intestine workbench",
+      "source": "Mechanics, Fold 03, passive half-full pair, Cross-section and Radius at 3.00 s"
+    }
+  ],
+  "defaultImageId": "wall-layers",
+  "icons": {
+    "favicon": "src/views/mark.svg",
+    "shareImage": "public/og-image.png"
+  }
+}

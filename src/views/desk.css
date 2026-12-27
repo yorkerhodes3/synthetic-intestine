@@ -31,7 +31,7 @@ h1, h2 { font-weight: 590; letter-spacing: -.034em; line-height: 1.15; }
 h3 { font-size: 16px; font-weight: 600; }
 button, select, input { color: inherit; font: inherit; }
 button, select { cursor: pointer; }
-button {
+button, .mast a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -44,7 +44,7 @@ button {
   font-size: 14px;
   white-space: nowrap;
 }
-button:hover:not(:disabled) { background: #edf3f1; color: var(--teal); }
+button:hover:not(:disabled), .mast a:hover { background: #edf3f1; color: var(--teal); }
 button:disabled { cursor: default; opacity: .45; }
 :focus-visible { outline: 3px solid #008d80; outline-offset: 2px; }
 a { color: var(--teal); text-underline-offset: .2em; }
@@ -56,6 +56,7 @@ svg { display: block; }
 .brand { gap: 12px; font-weight: 620; font-size: 20px; letter-spacing: -.035em; }
 .product { margin-left: 18px; padding-left: 18px; font-size: 14px; color: var(--sub); border-left: 1px solid var(--line); }
 .mast nav { margin-left: auto; gap: 8px; }
+.mast a { color: var(--ink); text-decoration: none; }
 .badge { color: #395f58; font-size: 13px; font-weight: 500; gap: 8px; margin-right: 10px; }
 .badge span { width: 7px; height: 7px; background: #188473; border-radius: 50%; }
 dialog {
@@ -81,9 +82,6 @@ dialog h2 { font-size: 28px; }
 .regions strong { display: block; color: var(--ink); font-weight: 600; font-size: 17px; }
 .regions b { color: var(--teal); font-weight: 600; }
 .note { color: var(--sub); font-size: 13px; }
-.fact { margin: 20px 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
-.fact p { margin-top: 5px; }
-.fact a { display: inline-block; margin-top: 6px; font-size: 13px; }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 [hidden] { display: none !important; }
 button, select { transition: background-color .16s, color .16s, border-color .16s; }
@@ -425,7 +423,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .selectors { gap: 5px; }
 }
 @media (max-width: 1040px) {
-  .clock span, .gesture, .mast nav button:not(.primary) span { display: none; }
+  .clock span, .gesture, #method-link .lucide { display: none; }
   .controls .icon { width: 28px; }
   .dropdown select { padding-right: 23px; font-size: 12px; }
   .views button { padding-inline: 6px; font-size: 12px; }
@@ -452,7 +450,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .mast { min-height: 53px; }
   .brand { font-size: 18px; }
   .brand img { width: 30px; height: 30px; }
-  .mast nav button { padding-block: 6px; }
+  .mast nav button, .mast a { padding-block: 6px; }
   .layers, .teardown { padding-block: 9px; }
   .layer-row .layer { padding-block: 4px; }
   .layer-row .icon { width: 27px; height: 27px; }
@@ -499,7 +497,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
   .inspector { border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
   .teardown { border-top: none; border-left: 1px solid var(--line); }
 }
-@media (max-width: 920px) {
+@media (max-width: 960px) {
   .product { display: none; }
   .mast { padding: 0 15px; }
 }
@@ -512,9 +510,9 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 }
 @media (max-width: 650px) {
   .mast nav { gap: 2px; }
-  .mast nav button, .mast nav button.primary { padding: 7px; }
+  .mast nav button, .mast nav button.primary, .mast a { padding: 7px; }
   #mechanics .lucide { display: none; }
-  .mast nav #mechanics { font-size: 12px; }
+  .mast nav #mechanics, .mast a { font-size: 12px; }
   .badge { position: absolute; z-index: 1; top: 72px; right: 13px; margin: 0; background: #ffffffbc; font-size: 11px; }
   .scene-heading .badge { top: 8px; right: 0; }
   .brand { font-size: 17px; gap: 7px; }
@@ -567,7 +565,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 }
 @media (pointer: coarse) and (max-width: 1024px) {
   button { touch-action: manipulation; }
-  .mast nav button, .mast nav button.primary { min-width: 40px; min-height: 40px; padding: 6px; }
+  .mast nav button, .mast nav button.primary, .mast a { min-width: 40px; min-height: 40px; padding: 6px; }
   .views button, .dropdown select, .link-button, #outline { min-height: 38px; }
   .camera .gap { display: none; }
   .camera .icon, .camera #play, .camera #fullscreen, .controls .icon, .layer-row .icon, .stage-line .icon {
@@ -585,7 +583,7 @@ body { display: flex; flex-direction: column; height: 100dvh; }
     background: #f6faf8df; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 420px), (pointer: coarse) and (orientation: landscape) and (max-width: 510px) {
   .mast { padding-inline: 8px; }
   .mast nav { gap: 0; }
   .brand { font-size: 15px; }

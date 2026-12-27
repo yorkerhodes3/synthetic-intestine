@@ -42,7 +42,7 @@ These are [four real rodent jejunum micrographs](./RESEARCH.md#microscopy-atlas)
 3. Switch between **Lumen**, **Lengthwise** and **Cross-section**. The sample and fold stay selected. Return to **Exterior**. Select, hide or isolate a layer in the inspector.
 4. Select **Peel**, then **Next** three times to expose the lining. Reverse with **Back**. Select **Ring** or **Window**, then **Explode**. Drag the cutout, Shift-drag to turn it, or use the X, Y and Turn fields. The dashed cutout edge starts **off**. Use **Outline** beside the shape controls to show it independently of labels and measurement markers. Reloading resets it to off.
 5. Advance one frame with **Next frame** in the playback bar. Read the values, then **Reassemble**. The readings must stay at that new frame. Teardown spacing is illustrative; no measurement comes from the artificial gap.
-6. Try **Camera only**. The view changes without a change in either measured length. **Evidence** explains sources and assumptions. **Observation** pauses the scene and lets you copy a local text snapshot.
+6. Try **Camera only**. The view changes without a change in either measured length. **Method → Evidence** explains sources and assumptions. **Observation** pauses the scene and lets you copy a local text snapshot.
 
 Use Tab to reach the controls and Enter to activate buttons. With the model focused, arrow keys rotate, +/− zoom and Home restores the camera. Space controls tissue playback in the overview and camera travel when looking through the lens. The camera, timeline and teardown sliders accept arrow keys independently. Escape closes a dialog, exits full screen or steps back from the lens.
 
@@ -54,6 +54,20 @@ Use Tab to reach the controls and Enter to activate buttons. With the model focu
 
 **[Microscopy comparison (two-page PDF)](./review/fold-comparison.pdf)** · Compare the folds in one jejunal section with the five synthetic layers. The second page shows why a fold marker does not always identify the thickest part of the core. Run `node .\review\fold-profile.js` to reproduce the [measurements and limits](./RESEARCH.md#t-069-fold-comparison). This separate anatomy review is not a teaching aid for T-020.
 
+## Method and AI usage
+
+Choose **Method** in the top bar. [Evidence](http://127.0.0.1:4183/?view=method) follows the current mode: the scripted illustration or the linked-ring calculation. [Guide](http://127.0.0.1:4183/?view=method#guide) walks through the controls. Opening Method pauses both clocks. **Workbench**, Escape or browser Back returns to the same inspection. A direct link opens with a fresh desk.
+
+[AI Usage](http://127.0.0.1:4183/?view=method#ai-usage) reports development through [e164344](https://github.com/yorkerhodes3/synthetic-intestine/commit/e164344ae2e0f9b82ef281bd7300ab62d6f22edf), including its publication checks. It excludes building the receipt itself. As in [Earth Titans](https://yorkerhodes3.github.io/earth-titans/methods.html#glance), the list-price equivalent is not a bill. Request durations can overlap. Electricity and water are scenarios, not meter readings. Running the workbench makes no AI calls.
+
+**Download JSON** saves the [aggregate receipt](./review/usage-data.json) offline. `npm test` checks the prices, totals and resource arithmetic without a private database. The [receipt builder](./review/usage.py) uses [Ethical Tech CoLab Usage Calc at the pinned revision](https://github.com/Ethical-Tech-CoLab/usage-calc/tree/0bba3cb28e3e581cc8467443a47ac40515c111c0). Only on an authorized source machine, with that checkout and Python 3.8+:
+
+```powershell
+python -B .\review\usage.py --usage-calc C:\path\to\usage-calc --ledger "$HOME\.copilot\session-store.db" --check
+```
+
+This reads one local ledger in read-only mode and checks the fixed completion window for this repository or checkout. To refresh a later release, update the release and time boundaries, omit `--check`, review the aggregate JSON and rebuild. Never add a session database, raw events, chat text or private identifiers to the site.
+
 ## Teaching comparison (T-020)
 
 **Facilitator only.** Use the [blank M1 teaching packet](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) with the [public workbench](https://yorkerhodes3.github.io/synthetic-intestine/) at 1280 x 800 or larger. For offline review use the [local packet](./M1-REVIEW.pdf) and [desktop build](http://127.0.0.1:4183/). The [M0 brief](./M0-REVIEW.pdf) is for the earlier evidence review. Test two people separately. Print one blank page 4 per person or save private copies outside the repository. Show only the current page or desk, not the whole packet, this guide or the answer key.
@@ -63,7 +77,7 @@ Use Tab to reach the controls and Enter to activate buttons. With the model focu
 | Person 1 | Still (page 1), then X (page 2) | Replay, then Y (page 3) |
 | Person 2 | Replay, then X (page 2) | Still (page 1), then Y (page 3) |
 
-1. Agree on equal study time for both aids and record it. For the replay start fresh in **Exterior**, **Combined motion**, **Fold 03**. Rewind, compare 0.00 and 3.00 s, then choose **Ring**, **Explode**, **Next frame** and **Reassemble**. Let the reviewer inspect **Evidence**. Do not demonstrate the single-motion test cases.
+1. Agree on equal study time for both aids and record it. For the replay start fresh in **Exterior**, **Combined motion**, **Fold 03**. Rewind, compare 0.00 and 3.00 s, then choose **Ring**, **Explode**, **Next frame** and **Reassemble**. Let the reviewer inspect **Method → Evidence**. Do not demonstrate the single-motion test cases.
 2. Put the aid away. Present only the corresponding test sheet. Have the reviewer explain each pair from the two lengths and the image, identify an assumption and an unknown, and describe what happened to the study fold on reassembly. Record each answer immediately on page 4, including uncertainty. Give no feedback until both sets are recorded.
 3. Compare the explanations with the [facilitator key](./BACKLOG.md#t-020-teaching-comparison). Note errors corrected or introduced and whether the still sufficed. Keep names, identifying details and completed forms out of the project. See the [comparison rationale](./RESEARCH.md#independent-ai-reviews).
 
@@ -74,7 +88,7 @@ Use Tab to reach the controls and Enter to activate buttons. With the model focu
 3. Switch **Circular** and **Longitudinal** on. At 3.00 s the axial stretch is 0.90. The common applied load is still 100 Pa, but the local pressures are now **139.1 and 127.6 Pa**. Choose **Dry** and compare. The strip shows liquid occupancy in the selected run, not a map of wet tissue. The dry control has no liquid; it can still have an imposed pressure difference.
 4. Choose **10 N/m only** to inspect a single run. Try **2× stiffness + load** to see the two changed inputs rejected. With a valid pair, choose **Missing at 3 s**. Step back to 2.95 s for the last valid reading. **Reset** restores the passive pair at time zero. Choose **Mechanics** again to return to the illustration.
 
-Open **Evidence** for the assumed law and **Observation** for the selected sample, inputs, units and limits. The six-second runs are calculated locally. Scrubbing reads stored samples; looping restarts the example rather than continuing fluid flow across runs.
+Open **Method → Evidence** for the assumed law and **Observation** for the selected sample, inputs, units and limits. The six-second runs are calculated locally. Scrubbing reads stored samples; looping restarts the example rather than continuing fluid flow across runs.
 
 ## Offline mechanics checks
 
@@ -86,6 +100,8 @@ node .\review\segment-check.js
 ```
 
 The [first check](./review/ring-comparison.js) prints the scripted F03 landmark readings, the [passive example](./RESEARCH.md#passive-ring-check) and the reason a two-input change is rejected. The [second](./review/segment-check.js) repeats the [coupled model](./RESEARCH.md#linked-ring-comparison) with finer time and space steps and alternative restraints. A failed tolerance or ordering reversal produces a nonzero exit. The output is a local report, not a replay or device instruction.
+
+Across [16 paired scenarios](./RESEARCH.md#numerical-challenge), refining the grid and time step changed hoop stretch by less than 0.001505 (limit 0.002). No resolved stiffness ordering reversed. This checks the calculation, not whether the model predicts a person's tissue response.
 
 **Next local experiment:** `node .\review\passive-capsule.js` runs [static passive-body controls](./RESEARCH.md#passive-capsule-controls) for displaced space, clearance and opposing loads. It does not move a capsule or change the workbench.
 
@@ -104,3 +120,20 @@ The [specification](./SPECIFICATION.md) and [plan](./PLAN.md) describe later mil
 ## Publish for review
 
 After verifying the revision, run [Publish workbench](https://github.com/yorkerhodes3/synthetic-intestine/actions/workflows/pages.yml) manually on `main`. A push alone does not redeploy the site. GitHub Pages serves the built app, the two phone previews, the blank [M0 evidence](https://yorkerhodes3.github.io/synthetic-intestine/review/M0-REVIEW.pdf) and [M1 teaching](https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf) packets, and the [microscopy](https://yorkerhodes3.github.io/synthetic-intestine/review/fold-comparison.pdf) and [passive ring](https://yorkerhodes3.github.io/synthetic-intestine/review/ring-comparison.pdf) comparisons. The [scene replay draft](./concepts/scene-replay/CONCEPT-IDEA.md) and research are readable on GitHub. Keep the supplied source survey and completed reviews out of the public repository.
+
+### Portfolio and social previews
+
+[Portfolio Kit](https://github.com/yorkerhodes3/portfolio/tree/kit-v0/kit) reads [portfolio.json](./portfolio.json) and three complete workbench captures: [camera](./.portfolio/fold-camera.webp), [wall layers](./.portfolio/wall-layers.webp) (default) and [pressure comparison](./.portfolio/ring-comparison.webp). The [record check](./.github/workflows/portfolio.yml) validates changes on pull requests. The portfolio owner reviews inclusion separately at the next catalog refresh.
+
+The [website card](./public/og-image.png) is a 1200 × 630 Open Graph and X preview. For the repository link, upload the [1280 × 640 GitHub card](./.github/social-preview.png) under **Settings → General → Social preview**. Both use the workbench's actual Fold 03 peel at 3.00 s, with the interface omitted and Wayfinder typography added. No patient imagery or micrographs are used.
+
+To refresh the images, use a local [portfolio checkout](https://github.com/yorkerhodes3/portfolio) with its dependencies installed. Run from this project, then inspect both cards and all three captures before review. Ordinary site builds use the checked-in assets and need no portfolio checkout.
+
+```powershell
+npm run build
+node .\review\portfolio.js 'C:\path\to\portfolio'
+npm run build
+node "$env:TEMP\portfolio-kit.mjs" check
+```
+
+Download the current check command following the [portfolio-record skill](./.github/skills/portfolio-record/SKILL.md). Keep only public site assets in [public](./public/); Vite copies this directory into the release.

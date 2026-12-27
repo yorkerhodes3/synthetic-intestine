@@ -5,8 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4f7f6">
     <title>Synthetic Intestine · Anatomy workbench</title>
+    <meta name="description" content="Follow one fold in a 3D model of the small intestine. Peel back the wall, look inside and compare calculated responses to pressure.">
+    <link rel="canonical" href="https://yorkerhodes3.github.io/synthetic-intestine/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Synthetic Intestine">
+    <meta property="og:title" content="Synthetic Intestine · Anatomy workbench">
+    <meta property="og:description" content="Follow one fold in a 3D model of the small intestine. Peel back the wall, look inside and compare calculated responses to pressure.">
+    <meta property="og:url" content="https://yorkerhodes3.github.io/synthetic-intestine/">
+    <meta property="og:image" content="https://yorkerhodes3.github.io/synthetic-intestine/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Synthetic Intestine: four layers of a 3D jejunum model peel back to reveal the folded inner lining.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Synthetic Intestine · Anatomy workbench">
+    <meta name="twitter:description" content="Follow one fold in a 3D model of the small intestine. Peel back the wall, look inside and compare calculated responses to pressure.">
+    <meta name="twitter:image" content="https://yorkerhodes3.github.io/synthetic-intestine/og-image.png">
+    <meta name="twitter:image:alt" content="Synthetic Intestine: four layers of a 3D jejunum model peel back to reveal the folded inner lining.">
     <link rel="icon" href="./src/views/mark.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
     <link rel="stylesheet" href="./src/views/desk.css">
+    <link rel="stylesheet" href="./src/views/method.css">
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
@@ -16,10 +36,10 @@
       <nav aria-label="Workbench tools">
         <span class="badge"><span></span><b id="mode-label">Scripted illustration</b></span>
         <button id="mechanics" aria-label="Mechanics" aria-pressed="false" title="Compare calculated wall responses"><i data-lucide="activity"></i><span>Mechanics</span></button>
-        <button data-dialog="evidence" aria-label="Evidence"><i data-lucide="book-open"></i><span>Evidence</span></button>
-        <button data-dialog="guide" aria-label="Guide"><i data-lucide="circle-help"></i><span>Guide</span></button>
+        <a id="method-link" href="?view=method" title="Evidence, guide and AI usage"><i data-lucide="book-open"></i>Method</a>
         <button class="primary" data-dialog="record" aria-label="View observation"><i data-lucide="clipboard"></i><span>Observation</span></button>
       </nav>
+      <a id="method-back" href="./" hidden><i data-lucide="arrow-left"></i>Workbench</a>
     </header>
     <noscript>This interactive desk needs JavaScript and WebGL 2. No patient or device data is used.</noscript>
     <main class="desk">
@@ -339,79 +359,155 @@
         <p class="note">The route shows anatomical order, not a fixed path in a person. The transition between jejunum and ileum is gradual.</p>
       </section>
     </dialog>
-    <dialog id="evidence" aria-labelledby="evidence-title">
-      <button class="close icon" aria-label="Close evidence"><i data-lucide="x"></i></button>
-      <p class="kicker">Evidence &amp; limits</p>
-      <h2 id="evidence-title">What the model can tell us</h2>
-      <section class="fact" id="calculation-note" hidden>
-        <h3>Calculated · linked rings 1.0</h3>
-        <p>The solver starts with a stress-free 10 mm radius and 72 mm axis. It maps stretches onto the enlarged illustration. The drawn layers do not set the bore, stiffness or fluid level.</p>
-        <p>Imposed: a six-second pressure pulse above the 20 Pa outside datum, or zero applied load. Optional circular input peaks at the middle ring (2.5 N/m); longitudinal input is uniform (1.5 N/m). The inputs are synthetic, not measured muscle forces.</p>
-        <p>Calculated: hoop tension = stiffness × (hoop stretch − 1) + circular input = pressure difference × current radius in meters. Axial stretch = 1 − longitudinal input / (10 N/m axial stiffness + 5 N/m restraint). Axial tension balances the restraint: 5 N/m × (1 − axial stretch). There is no end-cap load.</p>
-        <p>Liquid cannot leave the segment. As pockets compress, liquid above half the current capacity increases local pressure and flows toward lower pressure. The strip shows calculated fill, not wetting at a specific patch. A missing load interrupts all dependent samples.</p>
-        <p>Only hoop stiffness changes within a valid pair. The applied load is shared; local pressure can differ. Hoop stretch compares the length around the ring to its reference. Axial stretch compares length along the axis. A ratio of 1 means no change.</p>
+    <main id="method" aria-labelledby="method-title" hidden>
+      <div class="method-bar">
+        <h1 id="method-title" tabindex="-1">Method</h1>
+        <nav aria-label="Method sections">
+          <a href="?view=method#evidence"><i data-lucide="book-open"></i>Evidence</a>
+          <a href="?view=method#guide"><i data-lucide="circle-help"></i>Guide</a>
+          <a href="?view=method#ai-usage"><i data-lucide="chart-column"></i>AI Usage</a>
+        </nav>
+      </div>
+      <section id="evidence" aria-labelledby="evidence-title">
+        <header class="chapter">
+          <p class="kicker">Evidence &amp; limits · <span id="evidence-mode"></span></p>
+          <h2 id="evidence-title">What the model can tell us</h2>
+        </header>
+        <section class="fact" id="calculation-note" hidden>
+          <h3>Calculated · linked rings 1.0</h3>
+          <p>The solver starts with a stress-free 10 mm radius and 72 mm axis. It maps stretches onto the enlarged illustration. The drawn layers do not set the bore, stiffness or fluid level.</p>
+          <p>Imposed: a six-second pressure pulse above the 20 Pa outside datum, or zero applied load. Optional circular input peaks at the middle ring (2.5 N/m); longitudinal input is uniform (1.5 N/m). The inputs are synthetic, not measured muscle forces.</p>
+          <p>Calculated: hoop tension = stiffness × (hoop stretch − 1) + circular input = pressure difference × current radius in meters. Axial stretch = 1 − longitudinal input / (10 N/m axial stiffness + 5 N/m restraint). Axial tension balances the restraint: 5 N/m × (1 − axial stretch). There is no end-cap load.</p>
+          <p>Liquid cannot leave the segment. As pockets compress, liquid above half the current capacity increases local pressure and flows toward lower pressure. The strip shows calculated fill, not wetting at a specific patch. A missing load interrupts all dependent samples.</p>
+          <p>Only hoop stiffness changes within a valid pair. The applied load is shared; local pressure can differ. Hoop stretch compares the length around the ring to its reference. Axial stretch compares length along the axis. A ratio of 1 means no change.</p>
+        </section>
+        <section class="fact">
+          <h3>Published observation</h3>
+          <p>In 122 healthy adults after an overnight fast, the ultrasound study reports a mean jejunal wall thickness of <strong>0.9 mm</strong> (SD 0.2 mm) at 8 and 12 MHz. This is not the thickness of an unloaded wall or any single layer.</p>
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#T5" target="_blank" rel="noopener noreferrer">Möller et al. (2025), Table 5 · Nylund study</a>
+        </section>
+        <section class="fact scripted-note">
+          <h3>Assumption</h3>
+          <p>The scene is an illustrative, partly filled segment. Its dimensions and motion are not fitted to an individual or derived from the ultrasound mean.</p>
+          <p id="input-note"></p>
+        </section>
+        <section class="fact">
+          <h3>Anatomical reference</h3>
+          <p>Circular folds include the mucosa and submucosa. The main muscle coat does not run into the ridge. The thin muscularis mucosae belongs to the mucosa, not to the two main muscle layers.</p>
+          <p>The villi on the mucosa are synthetic. The same projections follow the tissue across views, with finer detail up close. They do not add measured area, thickness or stiffness. Microscopy opens separate rodent jejunum fields from the NTP atlas, not a zoom into this fold.</p>
+          <p>The camera shows the lengthwise cut and openings left by lifted pieces. These are display cuts only. All measurements still use the intact wall. The marker and cone are projected through tissue; the cone does not establish visibility.</p>
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
+        </section>
+        <section class="fact scripted-note">
+          <h3>Scripted illustration &amp; calculated readings</h3>
+          <p id="motion-note"></p>
+          <p>Narrowing compares the outer circumference at the tracked ring to frame zero. Shortening compares the curved axis length between A and B to frame zero. Each percentage is 100 × (1 − current length / reference length). The drawn wall is enlarged; the display offsets are never measured.</p>
+        </section>
+        <section class="fact">
+          <h3>Unknown</h3>
+          <p>Appearance alone does not establish muscle force, tissue strength, fluid transport or delivery. The model has no molecular structure or layer-specific tensile measurements. Membrane tension cannot establish resistance to local tissue damage or requirements for a probe.</p>
+        </section>
+        <section class="fact">
+          <h3>Why no strength value for a layer?</h3>
+          <p>Collagen organization and muscle state affect how the wall stretches. Here, stiffness relates reversible stretch to tension for the whole ring. Tensile strength is a failure stress under specified conditions, not the current tension or the stiffness. An isolated layer cannot inherit a whole-wall result.</p>
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10901955/" target="_blank" rel="noopener noreferrer">Durcan et al. · Review of gastrointestinal mechanics</a>
+        </section>
+        <p class="note">Evidence follows the current mode. Choose Mechanics on the workbench to switch modes. Only external sources need internet access.</p>
       </section>
-      <section class="fact">
-        <h3>Published observation</h3>
-        <p>In 122 healthy adults after an overnight fast, the ultrasound study reports a mean jejunal wall thickness of 0.9 mm (SD 0.2 mm) at 8 and 12 MHz. This is not the thickness of an unloaded wall or any single layer.</p>
-        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#T5" target="_blank" rel="noopener noreferrer">Möller et al. (2025), Table 5 · Nylund study</a>
+      <section id="guide" aria-labelledby="guide-title" hidden>
+        <header class="chapter">
+          <p class="kicker">Workbench guide</p>
+          <h2 id="guide-title">Follow one fold</h2>
+        </header>
+        <section class="fact"><h3>1. Watch two distances</h3>
+          <p>Choose a fold from the list or select a small ring marker on the exterior. Play or drag the chart. The dashed ring marks the tracked circumference. A and B show the two stations used to measure distance along the curved axis. Compare narrowing, shortening and camera-only rotation.</p>
+        </section>
+        <section class="fact"><h3>2. Inspect the wall</h3>
+          <p>Switch views without losing the fold. The lumen looks downstream; the cross-section is perpendicular to the axis at the fold. The mesenteric border is the attachment side. Select a layer by its surface or name; use the eye to hide it.</p>
+          <p>Use <strong>Full screen</strong> beside Reset camera to expand the model. On a phone, drag with one finger to rotate and pinch with two to zoom. Swipe outside the model to scroll the desk. Play or pause beside the camera controls. Choose Exit full screen or press Escape to return.</p>
+        </section>
+        <section class="fact"><h3>3. Take a section apart</h3>
+          <p>Peel steps from the outside in. The dashed cutout edge is off by default. Use Outline to show it without changing the labels. Lift out a window or ring, then explode it. Drag to move, Shift-drag to turn or use the number fields. Step forward and reassemble. The readings must match the intact view at the new time.</p>
+        </section>
+        <section class="fact"><h3>4. Compare calculated responses</h3>
+          <p>Choose <strong>Mechanics</strong>, then go to 3.00 s. Compare Baseline with Stiffer at the same applied load. Select a column heading to change which shape is shown. Choose a trace below the model to compare the runs over time.</p>
+          <p>Switch Circular and Longitudinal on or off. Compare half full with dry. Loop restarts the initial conditions; it is not continuous flow. Use Layers &amp; teardown to inspect without changing the calculation. Choose 2× stiffness + load to test rejection, or Missing at 3 s to inspect a data gap. Reset restores the passive comparison. Choose Mechanics again to return to the illustration.</p>
+        </section>
+        <section class="fact"><h3>5. Explore the lining</h3>
+          <p><strong>Fly-through</strong> opens a live inspection camera. Drag its marker in Exterior or Lengthwise, scrub the camera rail, or use To fold. View cone shows the lens field. In Cross-section a dashed marker is a projection from outside the slice. Select the inset or Lumen to look through the camera. Overview returns to the desk; the X on the camera panel closes the camera without leaving full screen.</p>
+          <p>Choose Undulating wave on the bottom timeline, then <strong>Play both</strong> to watch a scripted contraction pass the camera. The camera and tissue have independent controls. The inset and enlarged lens show the same opening. For a whole-tube view, choose Exterior and reassemble any lifted section.</p>
+          <p>Below Teardown, Microscopy opens a rodent reference atlas and pauses both clocks. Compare a villus with the brush border of a single cell. The images do not supply model measurements.</p>
+        </section>
+        <section class="fact"><h3>Keyboard</h3>
+          <p>Tab to a control. On the model, arrow keys rotate, + and − zoom, Home restores the camera. Space plays or pauses outside the controls. Arrows step each slider separately. Escape closes a panel or returns from Method to the paused workbench.</p>
+        </section>
+        <p class="note">Synthetic teaching scene, without a capsule. Not a recording of a human contraction.</p>
       </section>
-      <section class="fact">
-        <h3>Anatomical reference</h3>
-        <p>Circular folds include the mucosa and submucosa. The main muscle coat does not run into the ridge. The thin muscularis mucosae belongs to the mucosa, not to the two main muscle layers.</p>
-        <p>The villi on the mucosa are synthetic. The same projections follow the tissue across views, with finer detail up close. They do not add measured area, thickness or stiffness. Microscopy opens separate rodent jejunum fields from the NTP atlas, not a zoom into this fold.</p>
-        <p>The camera shows the lengthwise cut and openings left by lifted pieces. These are display cuts only. All measurements still use the intact wall. The marker and cone are projected through tissue; the cone does not establish visibility.</p>
-        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
+      <section id="ai-usage" aria-labelledby="usage-title" hidden>
+        <header class="chapter">
+          <p class="kicker">Development receipt · <a id="usage-release" target="_blank" rel="noopener noreferrer"></a></p>
+          <h2 id="usage-title">AI Usage</h2>
+          <p>This receipt covers research, development and testing. Exploring the workbench makes <strong>no live AI requests</strong> and sends no visitor telemetry.</p>
+        </header>
+        <section aria-labelledby="glance-title">
+          <div class="row-heading">
+            <h3 id="glance-title">At a glance</h3>
+            <a id="usage-download" download="usage-data.json"><i data-lucide="download"></i>Download JSON</a>
+          </div>
+          <dl id="usage-glance"></dl>
+          <p id="usage-window" class="note"></p>
+        </section>
+        <section class="fact">
+          <h3>Models and token pricing</h3>
+          <p id="usage-traffic"></p>
+          <div id="usage-models"></div>
+          <div class="channel-comparison">
+            <figure id="usage-bars">
+              <figcaption id="usage-cache"></figcaption>
+            </figure>
+            <div id="usage-channels"></div>
+          </div>
+          <details>
+            <summary>Recorded prices and cache accounting</summary>
+            <p>Each request uses its own recorded rates. The same model can appear at more than one price. The input total already includes cache reads and writes. Counting them again would overstate traffic.</p>
+            <div id="usage-rates"></div>
+            <p id="usage-reasoning"></p>
+          </details>
+        </section>
+        <section class="fact">
+          <h3>Work by day</h3>
+          <p>Requests count on the day they finished, in US Eastern time. The commits mark milestones, not the cost of individual features.</p>
+          <div id="usage-days"></div>
+          <p id="usage-time"></p>
+          <details>
+            <summary>What started each request?</summary>
+            <p>A turn can include follow-up calls, work by other agents and context summaries. These requests are already included in the totals.</p>
+            <div id="usage-initiators"></div>
+          </details>
+        </section>
+        <section class="fact" id="usage-resources">
+          <p class="kicker">Estimates · not metered</p>
+          <h3>Electricity and water</h3>
+          <p id="usage-proxy"></p>
+          <div id="usage-scenarios"></div>
+          <p><strong>Keep the water columns separate.</strong> Direct water consumption covers the sampled data centers. Power-generation water covers US sites only. We do not know the actual serving locations.</p>
+          <p>The mean assumes a similar mix of queries. Median and 90th percentile describe individual queries, not bounds on this project. The study excludes API traffic, training, construction and chip manufacturing.</p>
+          <p><a id="resource-study" target="_blank" rel="noopener noreferrer">OpenAI study</a> · <a id="resource-report" target="_blank" rel="noopener noreferrer">Technical report (PDF)</a></p>
+          <details>
+            <summary>Alternative electricity estimates</summary>
+            <p><a id="electricity-study" target="_blank" rel="noopener noreferrer">Oviedo et al. (2025)</a> give a different set of per-query assumptions. These scenarios are alternatives, not additional consumption.</p>
+            <div id="usage-electricity"></div>
+          </details>
+        </section>
+        <section class="fact">
+          <h3>How we counted</h3>
+          <p id="usage-scope"></p>
+          <p id="usage-price"></p>
+          <p>The download contains aggregates and scenario inputs, not prompts, responses, local paths or session identifiers. Another machine or provider could add usage outside this record.</p>
+          <p><a id="usage-calc" target="_blank" rel="noopener noreferrer">Ethical Tech CoLab · Usage Calc</a> · <a href="https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing" target="_blank" rel="noopener noreferrer">GitHub pricing</a> · <a href="https://yorkerhodes3.github.io/earth-titans/methods.html#glance" target="_blank" rel="noopener noreferrer">Earth Titans example</a></p>
+        </section>
       </section>
-      <section class="fact scripted-note">
-        <h3>Assumption</h3>
-        <p>The scene is an illustrative, partly filled segment. Its dimensions and motion are not fitted to an individual or derived from the ultrasound mean.</p>
-        <p id="input-note"></p>
-      </section>
-      <section class="fact scripted-note">
-        <h3>Scripted illustration &amp; calculated readings</h3>
-        <p id="motion-note"></p>
-        <p>Narrowing compares the outer circumference at the tracked ring to frame zero. Shortening compares the curved axis length between A and B to frame zero. Each percentage is 100 × (1 − current length / reference length). The drawn wall is enlarged; the display offsets are never measured.</p>
-      </section>
-      <section class="fact">
-        <h3>Unknown</h3>
-        <p>Appearance alone does not establish muscle force, tissue strength, fluid transport or delivery. The model has no molecular structure or layer-specific tensile measurements. Membrane tension cannot establish resistance to local tissue damage or requirements for a probe.</p>
-      </section>
-      <section class="fact">
-        <h3>Why no strength value for a layer?</h3>
-        <p>Collagen organization and muscle state affect how the wall stretches. Here, stiffness relates reversible stretch to tension for the whole ring. Tensile strength is a failure stress under specified conditions, not the current tension or the stiffness. An isolated layer cannot inherit a whole-wall result.</p>
-        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10901955/" target="_blank" rel="noopener noreferrer">Durcan et al. · Review of gastrointestinal mechanics</a>
-      </section>
-      <p class="note">Source links need internet access. The workbench itself runs locally.</p>
-    </dialog>
-    <dialog id="guide" aria-labelledby="guide-title">
-      <button class="close icon" aria-label="Close guide"><i data-lucide="x"></i></button>
-      <p class="kicker">Anatomy workbench</p>
-      <h2 id="guide-title">Follow one fold</h2>
-      <section class="fact"><h3>1. Watch two distances</h3>
-        <p>Choose a fold from the list or select a small ring marker on the exterior. Play or drag the chart. The dashed ring marks the tracked circumference. A and B show the two stations used to measure distance along the curved axis. Compare narrowing, shortening and camera-only rotation.</p>
-      </section>
-      <section class="fact"><h3>2. Inspect the wall</h3>
-        <p>Switch views without losing the fold. The lumen looks downstream; the cross-section is perpendicular to the axis at the fold. The mesenteric border is the attachment side. Select a layer by its surface or name; use the eye to hide it.</p>
-        <p>Use Full screen beside Reset camera to expand the model. On a phone, drag with one finger to rotate and pinch with two to zoom. Swipe outside the model to scroll the desk. Play or pause beside the camera controls. Choose Exit full screen or press Escape to return.</p>
-      </section>
-      <section class="fact"><h3>3. Take a section apart</h3>
-        <p>Peel steps from the outside in. The dashed cutout edge is off by default. Use Outline to show it without changing the labels. Lift out a window or ring, then explode it. Drag to move, Shift-drag to turn or use the number fields. Step forward and reassemble. The readings must match the intact view at the new time.</p>
-      </section>
-      <section class="fact"><h3>4. Compare calculated responses</h3>
-        <p>Choose Mechanics, then go to 3.00 s. Compare Baseline with Stiffer at the same applied load. Select a column heading to change which shape is shown. Choose a trace below the model to compare the runs over time.</p>
-        <p>Switch Circular and Longitudinal on or off. Compare half full with dry. Loop restarts the initial conditions; it is not continuous flow. Use Layers &amp; teardown to inspect without changing the calculation. Choose 2× stiffness + load to test rejection, or Missing at 3 s to inspect a data gap. Reset restores the passive comparison. Choose Mechanics again to return to the illustration.</p>
-      </section>
-      <section class="fact"><h3>5. Explore the lining</h3>
-        <p>Fly-through opens a live inspection camera. Drag its marker in Exterior or Lengthwise, scrub the camera rail, or use To fold. View cone shows the lens field. In Cross-section a dashed marker is a projection from outside the slice. Select the inset or Lumen to look through the camera. Overview returns to the desk; the X on the camera panel closes the camera without leaving full screen.</p>
-        <p>Choose Undulating wave on the bottom timeline, then Play both to watch a scripted contraction pass the camera. The camera and tissue have independent controls. The inset and enlarged lens show the same opening. For a whole-tube view, choose Exterior and reassemble any lifted section.</p>
-        <p>Below Teardown, Microscopy opens a rodent reference atlas and pauses both clocks. Compare a villus with the brush border of a single cell. The images do not supply model measurements.</p>
-      </section>
-      <section class="fact"><h3>Keyboard</h3>
-        <p>Tab to a control. On the model, arrow keys rotate, + and − zoom, Home restores the camera. Space plays or pauses outside the controls. Arrows step each slider separately. Escape closes a panel.</p>
-      </section>
-      <p class="note">Synthetic teaching scene, without a capsule. Not a recording of a human contraction.</p>
-    </dialog>
+    </main>
     <dialog id="record" aria-labelledby="record-title">
       <button class="close icon" aria-label="Close observation"><i data-lucide="x"></i></button>
       <p class="kicker">Local snapshot</p>
