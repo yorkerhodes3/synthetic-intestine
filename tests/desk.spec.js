@@ -114,6 +114,9 @@ test('Method pauses both clocks and preserves the calculated inspection across c
   await expect(page.locator('#calculation-note')).toBeVisible();
   await expect(page.locator('#evidence-mode')).toContainText('Stiffer');
   await expect(page.locator('#input-note')).toBeHidden();
+  await page.getByRole('link', { name: 'Muscle and tension' }).click();
+  await expect(page.locator('#sources-mechanics summary')).toBeFocused();
+  await expect(page.locator('#sources-mechanics')).toContainText('Human tensile tests');
   await page.getByRole('link', { name: 'AI Usage' }).click();
   await expect(page.locator('#usage-glance')).toBeVisible();
   await page.goBack();
@@ -125,6 +128,38 @@ test('Method pauses both clocks and preserves the calculated inspection across c
   await expect(page.locator('#fly-play')).toHaveAttribute('aria-label', 'Play fly-through');
   await expect(page.locator('#time')).toHaveValue(time);
   await expect(page.locator('#fly-position')).toHaveValue(distance);
+});
+
+test('Evidence searches original sources offline and retains the exact locators and evidence limits', async ({ page }) => {
+  await openDesk(page);
+  await page.getByRole('link', { name: 'Method' }).click();
+  await page.getByRole('link', { name: 'Browse all sources' }).click();
+  await expect(page).toHaveURL('/?view=method#sources');
+  const search = page.getByRole('searchbox', { name: 'Search sources' });
+  const results = page.locator('#source-topics li:visible');
+  await search.fill('moller');
+  await expect(results).toHaveCount(1);
+  await expect(results).toContainText('Möller');
+  await expect(results.getByRole('link', { name: /Table 5/ })).toHaveAttribute('href', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#T5');
+  await search.fill('10.1016/S0021-9290(02)00084-2');
+  await expect(results).toContainText('Excised specimens');
+  await search.fill('MHS 248');
+  await expect(results.locator('a[href$="z=3.600"]')).toBeVisible();
+  await expect(results.locator('a[href$="z=5.000"]')).toBeVisible();
+  await search.fill('no matching publication xyz');
+  await expect(page.locator('#source-count')).toContainText('No matching sources');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await expect(page.locator('#sources-survey li:visible')).toHaveCount(9);
+  await expect(page.locator('#sources-dicom a').filter({ hasText: 'Image Plane' })).toBeVisible();
+  await expect(page.locator('#sources-checks a[href$=".pdf"]:visible')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(results).toHaveCount(0);
+  await page.getByRole('link', { name: 'Back to evidence' }).click();
+  await expect(page.locator('#human-observations')).toBeInViewport();
+  await page.goBack();
+  await expect(page.locator('#anatomy')).toBeVisible();
 });
 
 test('fly-through scrubs a separate clock, then restores the original camera, cutout and fold', async ({ page }) => {
@@ -499,6 +534,23 @@ test('full screen resizes the model and returns to the same paused inspection', 
 
 test.describe('phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 720 } });
+
+  test('a microscopy source link opens its topic on a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto('/?view=method#sources-microscopy');
+    await expect(page.locator('#sources-microscopy summary')).toBeInViewport();
+    await expect(page.locator('#sources-microscopy a[href$="_large.jpg"]:visible')).toHaveCount(4);
+    await page.getByRole('searchbox', { name: 'Search sources' }).fill('MRI');
+    const tools = await page.locator('.source-tools').boundingBox();
+    expect((await page.locator('#source-count').boundingBox()).y).toBeGreaterThanOrEqual(tools.y + tools.height);
+    await page.getByRole('searchbox', { name: 'Search sources' }).fill('HBM692.JRZB.356');
+    await expect(page.locator('#source-topics li:visible')).toContainText('Conflicting metadata');
+    await page.getByRole('button', { name: 'Clear', exact: true }).tap();
+    await page.getByRole('button', { name: 'Expand all' }).tap();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('link', { name: 'Workbench', exact: true }).tap();
+    await expect(page.locator('#anatomy')).toBeVisible();
+  });
 
   test('AI Usage opens directly and downloads the same offline receipt shown on a narrow screen', async ({ page }) => {
     await page.goto('/?view=method#ai-usage');

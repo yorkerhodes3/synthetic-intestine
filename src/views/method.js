@@ -1,4 +1,5 @@
-import receipt from '../../review/usage-data.json';
+import receipt from '../../review/usage-data.json' with { type: 'json' };
+import { sourceGroups } from '../scenes/sources.js';
 
 const byId = id => document.getElementById(id);
 
@@ -8,8 +9,10 @@ export function createMethod(pause) {
   const page = byId('method');
   const open = byId('method-link');
   const back = byId('method-back');
-  const links = [...page.querySelectorAll('nav a')];
+  const links = [...page.querySelectorAll('.method-bar nav a')];
+  const citations = page.querySelectorAll('#evidence a[href^="?view=method#"]');
   const deskTitle = document.title;
+  let sourceTarget;
 
   function showPage() {
     const reading = new URLSearchParams(location.search).get('view') === 'method';
@@ -29,6 +32,15 @@ export function createMethod(pause) {
       byId('evidence-mode').textContent = byId('mode-label').textContent;
       if (current.hash === '#ai-usage' && !byId('usage-glance').childElementCount) renderReceipt();
       document.title = `${current.textContent} · Method · Synthetic Intestine`;
+      if (current.hash === '#evidence') {
+        sourceTarget ??= createSourceLibrary();
+        const target = sourceTarget(location.hash);
+        if (target) {
+          target.focus({ preventScroll: true });
+          target.scrollIntoView();
+          return;
+        }
+      }
       (entering ? byId('method-title') : current).focus({ preventScroll: true });
     } else {
       document.title = deskTitle;
@@ -39,7 +51,7 @@ export function createMethod(pause) {
 
   // Keep the live desk in this document. Switching chapters shouldn't add
   // extra Back presses between the reader and the paused inspection.
-  for (const link of [open, back, ...links]) {
+  for (const link of [open, back, ...links, ...citations]) {
     link.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -69,6 +81,113 @@ function element(tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
   return node;
+}
+
+function createSourceLibrary() {
+  const search = byId('source-search');
+  const clear = byId('clear-sources');
+  const expand = byId('expand-sources');
+  const status = byId('source-count');
+  const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('’', "'");
+  const topics = sourceGroups.map(group => {
+    const details = document.createElement('details');
+    details.id = `sources-${group.id}`;
+    const summary = element('summary', group.title);
+    const count = document.createElement('span');
+    summary.append(count);
+    const list = document.createElement('ul');
+    const rows = group.entries.map(({ title, note, links }) => {
+      const item = document.createElement('li');
+      const refs = document.createElement('div');
+      refs.className = 'citations';
+      for (const [label, url] of links) {
+        const link = element('a', label);
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', `${label} · ${title}`);
+        refs.append(link);
+      }
+      item.append(element('h4', title), element('p', note), refs);
+      list.append(item);
+      const text = normalize([group.title, group.intro, title, note, ...links.flat()].join(' '));
+      return { item, text, links: links.length };
+    });
+    details.append(summary, element('p', group.intro), list);
+    byId('source-topics').append(details);
+    return { details, summary, count, rows };
+  });
+  const total = topics.reduce((sum, topic) => sum + topic.rows.length, 0);
+  byId('source-total').textContent = total;
+
+  const expanded = () => topics.every(({ details }) => details.hidden || details.open);
+  function updateExpand() {
+    expand.textContent = expanded() ? 'Collapse all' : 'Expand all';
+  }
+  function revealResults() {
+    // The search bar stays visible even when the first matching topic is far above it.
+    if (status.getBoundingClientRect().top < search.parentElement.getBoundingClientRect().bottom) {
+      status.scrollIntoView();
+    }
+  }
+  for (const { details } of topics) details.ontoggle = updateExpand;
+  expand.onclick = () => {
+    const open = !expanded();
+    for (const { details } of topics) details.open = open && !details.hidden;
+    revealResults();
+  };
+
+  function filter() {
+    const words = normalize(search.value).split(/\s+/).filter(Boolean);
+    let matches = 0, destinations = 0;
+    for (const { details, rows, count } of topics) {
+      let visible = 0;
+      for (const row of rows) {
+        row.item.hidden = !words.every(word => row.text.includes(word));
+        if (row.item.hidden) continue;
+        visible++;
+        destinations += row.links;
+      }
+      count.textContent = visible;
+      matches += visible;
+      details.hidden = !visible;
+      details.open = visible > 0 && words.length > 0;
+    }
+    clear.hidden = !search.value;
+    expand.hidden = !matches;
+    status.textContent = matches
+      ? `${matches} of ${total} entries · ${destinations} ${destinations === 1 ? 'link' : 'links'}`
+      : 'No matching sources. Try a different term or clear the search.';
+    updateExpand();
+  }
+  search.oninput = () => {
+    filter();
+    revealResults();
+  };
+  clear.onclick = () => {
+    search.value = '';
+    filter();
+    search.focus();
+    revealResults();
+  };
+  search.onkeydown = event => {
+    if (event.key === 'Escape' && search.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      clear.click();
+    }
+  };
+  filter();
+
+  return hash => {
+    if (!hash.startsWith('#sources')) return;
+    search.value = '';
+    filter();
+    const topic = topics.find(({ details }) => hash === `#${details.id}`);
+    if (!topic) return byId('sources-title');
+    topic.details.open = true;
+    return topic.summary;
+  };
 }
 
 function table(id, caption, headings, rows) {

@@ -36,7 +36,7 @@
       <nav aria-label="Workbench tools">
         <span class="badge"><span></span><b id="mode-label">Scripted illustration</b></span>
         <button id="mechanics" aria-label="Mechanics" aria-pressed="false" title="Compare calculated wall responses"><i data-lucide="activity"></i><span>Mechanics</span></button>
-        <a id="method-link" href="?view=method" title="Evidence, guide and AI usage"><i data-lucide="book-open"></i>Method</a>
+        <a id="method-link" href="?view=method" title="Evidence, sources, guide and AI usage"><i data-lucide="book-open"></i>Method</a>
         <button class="primary" data-dialog="record" aria-label="View observation"><i data-lucide="clipboard"></i><span>Observation</span></button>
       </nav>
       <a id="method-back" href="./" hidden><i data-lucide="arrow-left"></i>Workbench</a>
@@ -371,48 +371,145 @@
       <section id="evidence" aria-labelledby="evidence-title">
         <header class="chapter">
           <p class="kicker">Evidence &amp; limits · <span id="evidence-mode"></span></p>
-          <h2 id="evidence-title">What the model can tell us</h2>
+          <div class="evidence-heading">
+            <h2 id="evidence-title">What the model can tell us</h2>
+            <a class="browse-sources" href="?view=method#sources"><i data-lucide="book-open"></i>Browse all sources <span id="source-total"></span></a>
+          </div>
+          <p>The workbench follows one synthetic segment of the proximal jejunum. The <a href="https://github.com/yorkerhodes3/synthetic-intestine/blob/main/RESEARCH.md" target="_blank" rel="noopener noreferrer">research notes</a> explain why published measurements are context, not presets. Switch modes on the workbench to compare assumptions. Both modes share the full library.</p>
         </header>
+        <section class="fact evidence-wide" id="human-observations">
+          <div class="evidence-heading">
+            <h3>Published observations in people</h3>
+            <a href="?view=method#sources-measurements">Study conditions and sources</a>
+          </div>
+          <div class="study-grid">
+            <section>
+              <h4>Jejunal wall thickness</h4>
+              <p class="study-value">0.9 mm <span>SD 0.2 mm</span></p>
+              <p>Mean after an overnight fast in 122 healthy adults. The 8 and 12 MHz ultrasound readings are from the same study. This is not an unloaded thickness or a value for one layer.</p>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#T5" target="_blank" rel="noopener noreferrer">Möller et al. (2025), Table 5 · Nylund study</a>
+            </section>
+            <section>
+              <h4>Jejunal diameter</h4>
+              <p class="study-value">24.5 mm <span>SD 4.2 mm</span></p>
+              <p>Mean in 65 selected normal MR enterography exams. The study also reports 4.6 folds per 25 mm. The image boundaries and filling conditions differ from fasting ultrasound.</p>
+              <a href="https://doi.org/10.1016/j.ejrad.2009.04.066" target="_blank" rel="noopener noreferrer">Cronin et al. (2010) · MR enterography</a>
+            </section>
+            <section>
+              <h4>Flow along the jejunum</h4>
+              <p class="study-value">0.73 / 3.0 <span>mL/min</span></p>
+              <p>Fasting and fed means from a study of ten volunteers. The fasting mean combines three motor phases. Neither value describes steady flow, capsule speed or absorption through the wall.</p>
+              <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3025274/#T6" target="_blank" rel="noopener noreferrer">Mudie et al. (2010), Table 6 · Kerlin study</a>
+            </section>
+          </div>
+          <p class="note">SD = standard deviation. The original flow study’s abstract gives no uncertainty for these means. The three studies did not measure the same segment under the same conditions.</p>
+        </section>
         <section class="fact" id="calculation-note" hidden>
-          <h3>Calculated · linked rings 1.0</h3>
-          <p>The solver starts with a stress-free 10 mm radius and 72 mm axis. It maps stretches onto the enlarged illustration. The drawn layers do not set the bore, stiffness or fluid level.</p>
-          <p>Imposed: a six-second pressure pulse above the 20 Pa outside datum, or zero applied load. Optional circular input peaks at the middle ring (2.5 N/m); longitudinal input is uniform (1.5 N/m). The inputs are synthetic, not measured muscle forces.</p>
-          <p>Calculated: hoop tension = stiffness × (hoop stretch − 1) + circular input = pressure difference × current radius in meters. Axial stretch = 1 − longitudinal input / (10 N/m axial stiffness + 5 N/m restraint). Axial tension balances the restraint: 5 N/m × (1 − axial stretch). There is no end-cap load.</p>
-          <p>Liquid cannot leave the segment. As pockets compress, liquid above half the current capacity increases local pressure and flows toward lower pressure. The strip shows calculated fill, not wetting at a specific patch. A missing load interrupts all dependent samples.</p>
+          <p class="kicker">Calculated · linked rings 1.0</p>
+          <h3>What drives the comparison</h3>
+          <p>Each run starts with a stress-free 10 mm radius and 72 mm axis. The model applies the calculated stretches to the enlarged illustration. The drawn layers do not set the bore, stiffness or fluid level.</p>
           <p>Only hoop stiffness changes within a valid pair. The applied load is shared; local pressure can differ. Hoop stretch compares the length around the ring to its reference. Axial stretch compares length along the axis. A ratio of 1 means no change.</p>
-        </section>
-        <section class="fact">
-          <h3>Published observation</h3>
-          <p>In 122 healthy adults after an overnight fast, the ultrasound study reports a mean jejunal wall thickness of <strong>0.9 mm</strong> (SD 0.2 mm) at 8 and 12 MHz. This is not the thickness of an unloaded wall or any single layer.</p>
-          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#T5" target="_blank" rel="noopener noreferrer">Möller et al. (2025), Table 5 · Nylund study</a>
+          <p>Liquid cannot leave the segment. As pockets compress, liquid above half the current capacity increases local pressure and flows toward lower pressure. The strip shows calculated fill, not wetting at a specific patch. A missing load interrupts all dependent samples.</p>
+          <details>
+            <summary>Pressure, muscle inputs and equations</summary>
+            <p>The imposed pressure is a six-second pulse above the 20 Pa outside datum, or zero applied load. Optional circular input peaks at the middle ring (2.5 N/m); longitudinal input is uniform (1.5 N/m). The inputs are synthetic, not measured muscle forces.</p>
+            <p>Hoop tension = stiffness × (hoop stretch − 1) + circular input = pressure difference × current radius in meters.</p>
+            <p>Axial stretch = 1 − longitudinal input / (10 N/m axial stiffness + 5 N/m restraint). Axial tension balances the restraint: 5 N/m × (1 − axial stretch). There is no end-cap load.</p>
+          </details>
+          <a href="?view=method#sources-mechanics">Wall mechanics and restraint studies</a>
         </section>
         <section class="fact scripted-note">
-          <h3>Assumption</h3>
-          <p>The scene is an illustrative, partly filled segment. Its dimensions and motion are not fitted to an individual or derived from the ultrasound mean.</p>
+          <p class="kicker">Assumption</p>
+          <h3>How the segment is drawn</h3>
           <p id="input-note"></p>
-        </section>
-        <section class="fact">
-          <h3>Anatomical reference</h3>
-          <p>Circular folds include the mucosa and submucosa. The main muscle coat does not run into the ridge. The thin muscularis mucosae belongs to the mucosa, not to the two main muscle layers.</p>
-          <p>The villi on the mucosa are synthetic. The same projections follow the tissue across views, with finer detail up close. They do not add measured area, thickness or stiffness. Microscopy opens separate rodent jejunum fields from the NTP atlas, not a zoom into this fold.</p>
-          <p>The camera shows the lengthwise cut and openings left by lifted pieces. These are display cuts only. All measurements still use the intact wall. The marker and cone are projected through tissue; the cone does not establish visibility.</p>
-          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Small intestine · Figure 21 and surrounding text</a>
+          <p>Five fold stations identify the same material as the shape changes. Peeling a layer or lifting a ring changes the picture, not the path used to measure the wall.</p>
+          <a href="?view=method#sources-anatomy">Anatomy and reference meshes</a>
         </section>
         <section class="fact scripted-note">
-          <h3>Scripted illustration &amp; calculated readings</h3>
+          <p class="kicker">Scripted illustration</p>
+          <h3>Narrowing is not shortening</h3>
           <p id="motion-note"></p>
-          <p>Narrowing compares the outer circumference at the tracked ring to frame zero. Shortening compares the curved axis length between A and B to frame zero. Each percentage is 100 × (1 − current length / reference length). The drawn wall is enlarged; the display offsets are never measured.</p>
+          <p>In Combined motion at 3.00 s, Fold 03 measures <strong>20% less around</strong> the outer ring and <strong>5% less along</strong> the curved axis from A to B. Both compare with frame zero: 100 × (1 − current length / reference length).</p>
+          <p>In Camera only, both distances stay fixed. Undulating wave moves the narrowing along the segment; its timing is imposed, not a recording.</p>
+          <a href="?view=method#sources-motility">Motility and transit studies</a>
         </section>
         <section class="fact">
-          <h3>Unknown</h3>
-          <p>Appearance alone does not establish muscle force, tissue strength, fluid transport or delivery. The model has no molecular structure or layer-specific tensile measurements. Membrane tension cannot establish resistance to local tissue damage or requirements for a probe.</p>
+          <p class="kicker">Anatomy &amp; microscopy</p>
+          <h3>Which layers form a fold?</h3>
+          <p>A circular fold contains mucosa and submucosa. The main muscle coat passes beneath it. The thin muscularis mucosae belongs to the lining. The five bands seen on ultrasound include echoes at interfaces, not five individual teaching parts.</p>
+          <p>Two readings of the same stained section, MHS 248, put neighboring crests about <strong>1.25 and 1.30 mm</strong> apart. The model gives <strong>4.53 mm</strong>. The layer pattern agrees better than the spacing. One section with unknown loading and cut angle cannot set a human reference.</p>
+          <p>The four NTP atlas images are separate rodent fields. They show the difference between a villus and the microvilli on a cell, not a zoom into Fold 03.</p>
+          <div class="citations">
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12129437/#s3-12" target="_blank" rel="noopener noreferrer">Möller · Figure 21</a>
+            <a href="?view=method#sources-microscopy">Slides, images and scales</a>
+          </div>
         </section>
         <section class="fact">
-          <h3>Why no strength value for a layer?</h3>
-          <p>Collagen organization and muscle state affect how the wall stretches. Here, stiffness relates reversible stretch to tension for the whole ring. Tensile strength is a failure stress under specified conditions, not the current tension or the stiffness. An isolated layer cannot inherit a whole-wall result.</p>
-          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10901955/" target="_blank" rel="noopener noreferrer">Durcan et al. · Review of gastrointestinal mechanics</a>
+          <p class="kicker">Imaging &amp; camera</p>
+          <h3>Does the lens see the same tissue?</h3>
+          <p>The virtual camera follows a 60 mm route. The same synthetic villi follow their lining in all views. The lens shows display cuts and gaps, but the measurements use the intact wall. A projected cone does not guarantee an unobstructed view.</p>
+          <p>In a published set of <strong>114 paired MR images and labels</strong>, one label combines jejunum and ileum. A smooth 3D surface can still join the wrong loops. A scan at one instant cannot identify the same moving patch later.</p>
+          <p>The workbench includes no patient scans or clinical video. It is not a digital twin of an individual.</p>
+          <div class="citations">
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11897216/#Sec5" target="_blank" rel="noopener noreferrer">Zhong · Labels</a>
+            <a href="?view=method#sources-imaging">MRI and CT</a>
+            <a href="?view=method#sources-camera">Camera studies</a>
+          </div>
         </section>
-        <p class="note">Evidence follows the current mode. Choose Mechanics on the workbench to switch modes. Only external sources need internet access.</p>
+        <section class="fact">
+          <p class="kicker">Wall mechanics</p>
+          <h3>Can shape reveal strength?</h3>
+          <p>In an ideal passive ring, doubling both pressure and hoop stiffness preserves the radius but doubles tension. A picture alone cannot tell these cases apart.</p>
+          <p>Tension is force per unit length (N/m). Stiffness here relates a reversible stretch to a change in tension. Tensile strength is a failure stress (Pa) under specific conditions. An indentation measurement or a collagen image is not a failure test.</p>
+          <p><strong>Unknown:</strong> layer-specific strength in a living human jejunum. The model does not resolve molecular structure, local damage or instrument requirements.</p>
+          <div class="citations">
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10901955/" target="_blank" rel="noopener noreferrer">Durcan et al. (2024)</a>
+            <a href="?view=method#sources-mechanics">Muscle and tension</a>
+            <a href="?view=method#sources-stiffness">Stiffness and integrity</a>
+          </div>
+        </section>
+        <section class="fact">
+          <p class="kicker">Transport · research only</p>
+          <h3>Does exposure mean absorption?</h3>
+          <p>Osmosis moves water across a selective barrier. Liquid moving along the lumen and a solute crossing its lining are separate observations.</p>
+          <p>Imagine 100 units of tracer in 10 mL. If only water leaves and 8 mL remain, concentration rises from 10 to 12.5 units/mL. <strong>No tracer crossed the wall.</strong> This is a mass-balance example, not patient data.</p>
+          <p>The desk does not calculate absorption, capsule travel or delivery. Seeing a fold touch a camera would not measure the contact load.</p>
+          <div class="citations">
+            <a href="https://doi.org/10.1111/j.1365-2125.1994.tb04309.x" target="_blank" rel="noopener noreferrer">Lennernäs et al. (1994)</a>
+            <a href="?view=method#sources-transport">Water and solutes</a>
+            <a href="?view=method#sources-capsule">Capsule research</a>
+          </div>
+        </section>
+        <section class="fact evidence-wide">
+          <p class="kicker">Project checks · not human validation</p>
+          <h3>What has been tested?</h3>
+          <p>In the passive half-full example at Fold 03 and 3.00 s, changing hoop stiffness from 10 to 20 N/m at the same 100 Pa changes the calculated radius from <strong>11.11 to 10.53 mm</strong>. Across 16 paired scenarios, finer grids and time steps changed hoop stretch by less than 0.001505, within the 0.002 limit.</p>
+          <p>Two reviewer summaries identified narrowing and shortening. They did not establish an advantage over a still. Numerical agreement does not establish a human material law.</p>
+          <div class="citations">
+            <a href="https://yorkerhodes3.github.io/synthetic-intestine/review/M0-REVIEW.pdf" target="_blank" rel="noopener noreferrer">M0 evidence · PDF</a>
+            <a href="https://yorkerhodes3.github.io/synthetic-intestine/review/M1-REVIEW.pdf" target="_blank" rel="noopener noreferrer">M1 teaching · PDF</a>
+            <a href="https://yorkerhodes3.github.io/synthetic-intestine/review/fold-comparison.pdf" target="_blank" rel="noopener noreferrer">Fold comparison · PDF</a>
+            <a href="https://yorkerhodes3.github.io/synthetic-intestine/review/ring-comparison.pdf" target="_blank" rel="noopener noreferrer">Ring comparison · PDF</a>
+            <a href="?view=method#sources-checks">Calculations and review record</a>
+          </div>
+        </section>
+        <section class="evidence-wide" id="sources" aria-labelledby="sources-title">
+          <div class="evidence-heading">
+            <h3 id="sources-title" tabindex="-1">Source library</h3>
+            <a href="?view=method#evidence">Back to evidence</a>
+          </div>
+          <p>Search the studies, datasets, figures, standards and project checks. Related links are grouped together, not counted as independent studies. Companion research describes proposed work, not features of this viewer.</p>
+          <p class="note">The notes and citations work offline. Opening originals requires internet access. Some records offer only an abstract or have separate reuse terms.</p>
+          <div class="source-tools">
+            <label for="source-search" class="sr-only">Search sources</label>
+            <input type="search" id="source-search" placeholder="Search author, topic or DOI" aria-controls="source-topics" autocomplete="off">
+            <button id="clear-sources" hidden>Clear</button>
+            <button id="expand-sources" aria-controls="source-topics">Expand all</button>
+          </div>
+          <p id="source-count" role="status"></p>
+          <div id="source-topics"></div>
+          <p class="note">Starting point: <a href="?view=method#sources-survey">the nine survey publications</a>. The supplied survey is not redistributed. The GI simulation report it mentions was unavailable.</p>
+        </section>
       </section>
       <section id="guide" aria-labelledby="guide-title" hidden>
         <header class="chapter">
